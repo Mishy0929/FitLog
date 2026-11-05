@@ -1,0 +1,51 @@
+﻿@{
+    var isAuth = User.Identity?.IsAuthenticated ?? false;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - FitLog</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    @if (!isAuth)
+    {
+        <div class="promo-bar">🎉 New members get a free 30-day trial of the progress charts. <a asp-controller="Auth" asp-action="Register">Join now</a></div>
+    }
+    <header class="navbar">
+        <div class="container nav-inner">
+            <a class="brand" asp-controller="Home" asp-action="Index">💪 Fit<span>Log</span></a>
+            <nav class="nav-links">
+                <a class="link" asp-controller="Home" asp-action="Index">Home</a>
+                @if (isAuth)
+                {
+                    <a class="link" asp-controller="Home" asp-action="Dashboard">Dashboard</a>
+                    <a class="link" asp-controller="Exercise" asp-action="Index">Exercises</a>
+                    <span class="nav-user">Hi, @User.Identity!.Name</span>
+                    <a class="btn btn-outline btn-sm" asp-controller="Auth" asp-action="Logout">Log out</a>
+                }
+                else
+                {
+                    <a class="btn btn-outline btn-sm" asp-controller="Auth" asp-action="Login">Log in</a>
+                    <a class="btn btn-primary btn-sm" asp-controller="Auth" asp-action="Register">Sign up</a>
+                }
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+        }
+        @RenderBody()
+    </main>
+
+    <footer class="footer">© @DateTime.Now.Year <b>FitLog</b> · Personal Workout &amp; Progress Tracking System</footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

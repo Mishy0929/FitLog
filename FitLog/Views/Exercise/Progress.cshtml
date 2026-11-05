@@ -1,0 +1,36 @@
+﻿@{
+    ViewData["Title"] = "Progress - " + ViewBag.Exercise?.Name;
+}
+
+<h1>Progress - @ViewBag.Exercise?.Name</h1>
+
+@if (ViewBag.Logs?.Count > 0)
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Reps</th>
+                <th>Weight (kg)</th>
+                <th>Total Load</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var log in ViewBag.Logs)
+            {
+                <tr>
+                    <td>@log.WorkoutDate.ToString("MMM dd, yyyy")</td>
+                    <td>@log.Reps</td>
+                    <td>@log.Weight.ToString("F1")</td>
+                    <td>@(log.Reps* log.Weight).ToString("F1")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>No workout data available.</p>
+}
+
+<a asp-action="Details" asp-route-id="@ViewBag.Exercise?.Id" class="btn btn-secondary">Back</a>

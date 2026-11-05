@@ -1,0 +1,73 @@
+﻿@{
+    ViewData["Title"] = "Home";
+    var isAuth = User.Identity?.IsAuthenticated ?? false;
+}
+
+<section class="hero">
+    <div>
+        <h1>Lift. Log. <em>Level up.</em></h1>
+        <p>FitLog is your personal workout tracker. Log every set and rep, celebrate new personal records, and watch your progress grow. Trainers can manage clients and assign plans too.</p>
+        <div class="hero-actions">
+            @if (isAuth)
+            {
+                <a class="btn btn-primary btn-lg" asp-controller="Home" asp-action="Dashboard">Go to my dashboard</a>
+                <a class="btn btn-outline btn-lg" asp-controller="Exercise" asp-action="Index">Log a workout</a>
+            }
+            else
+            {
+                <a class="btn btn-primary btn-lg" asp-controller="Auth" asp-action="Register">Sign up free</a>
+                <a class="btn btn-outline btn-lg" asp-controller="Auth" asp-action="Login">Log in</a>
+            }
+        </div>
+    </div>
+    <div class="hero-art">
+        <div class="big">🏋️‍♀️</div>
+        <div class="mini-stat pink"><span>Bench Press PR</span><span>60.0 kg 🎉</span></div>
+        <div class="mini-stat"><span>This week</span><span>4 workouts</span></div>
+        <div class="mini-stat pink"><span>Progress</span><span>+12% 📈</span></div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-title">
+        <h2>Everything you need to train smarter</h2>
+        <p>Simple tools built for lifters and their trainers.</p>
+    </div>
+    <div class="grid-3">
+        <div class="card"><div class="icon">📝</div><h3>Log workouts</h3><p>Record exercises with sets, reps and weight in seconds.</p></div>
+        <div class="card"><div class="icon">🏆</div><h3>Track records</h3><p>Personal records update automatically when you lift heavier.</p></div>
+        <div class="card"><div class="icon">📊</div><h3>See progress</h3><p>View your history and watch your strength improve over time.</p></div>
+        <div class="card"><div class="icon">🧑‍🏫</div><h3>Trainer tools</h3><p>Trainers manage clients, review history and assign plans.</p></div>
+    </div>
+</section>
+
+@if (!isAuth)
+{
+    <section class="ad-banner ad-pink">
+        <div>
+            <span class="badge">LIMITED OFFER</span>
+            <h2>Start your 30-day free trial</h2>
+            <p>Unlock progress charts and unlimited workout logs. No credit card needed.</p>
+        </div>
+        <a class="btn btn-white btn-lg" asp-controller="Auth" asp-action="Register">Claim offer</a>
+    </section>
+}
+
+<section class="section">
+    <div class="section-title"><h2>How it works</h2></div>
+    <div class="steps">
+        <div class="step"><h3>Create your account</h3><p>Sign up in under a minute.</p></div>
+        <div class="step"><h3>Pick an exercise</h3><p>Browse the exercise library by muscle group.</p></div>
+        <div class="step"><h3>Log your sets</h3><p>Enter reps and weight after each lift.</p></div>
+        <div class="step"><h3>Watch yourself grow</h3><p>Check your dashboard for records and stats.</p></div>
+    </div>
+</section>
+
+<section class="ad-banner ad-blue">
+    <div>
+        <span class="badge">FOR TRAINERS</span>
+        <h2>Coaching clients? Manage them in one place.</h2>
+        <p>Monitor workout history and assign plans to every client.</p>
+    </div>
+    <a class="btn btn-white btn-lg" asp-controller="Auth" asp-action="Register">Get started</a>
+</section>

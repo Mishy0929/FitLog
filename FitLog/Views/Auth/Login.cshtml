@@ -1,0 +1,29 @@
+﻿@{
+    ViewData["Title"] = "Log in";
+}
+
+<div class="auth-wrap">
+    <div class="auth-card">
+        <h1>Welcome back 💪</h1>
+        <p class="sub">Log in to continue tracking your progress.</p>
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-error">@ViewBag.Error</div>
+        }
+
+        <form asp-action="Login" method="post">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" placeholder="you@example.com" required />
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" placeholder="••••••••" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Log in</button>
+        </form>
+
+        <p class="auth-foot">New here? <a asp-action="Register">Create an account</a></p>
+    </div>
+</div>
