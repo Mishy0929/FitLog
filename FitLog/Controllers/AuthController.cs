@@ -16,7 +16,7 @@ namespace FitLog.Controllers
         [HttpGet]
         public IActionResult Login()
         {
-            if (User.Identity?.IsAuthenticated ?? false) return RedirectToAction("Dashboard", "Home");
+            if (User.Identity?.IsAuthenticated ?? false) return RedirectToAction("Index", "Home");
             return View();
         }
 
@@ -31,14 +31,18 @@ namespace FitLog.Controllers
                 return View();
             }
             await SignInCookie(user);
-            return RedirectToAction("Dashboard", "Home");
+            return RedirectToAction("Index", "Home");
         }
 
         [HttpGet]
-        public IActionResult Register() => View();
+        public IActionResult Register()
+        {
+            if (User.Identity?.IsAuthenticated ?? false) return RedirectToAction("Index", "Home");
+            return View();
+        }
 
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> Register(string fullName, string email, string password)
+        public async Task<IActionResult> Register(string fullName, string email, string password, string role)
         {
             if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
@@ -50,11 +54,15 @@ namespace FitLog.Controllers
                 ViewBag.Error = "Password must be at least 6 characters";
                 return View();
             }
+
+            // only two roles are allowed; anything else becomes a normal client
+            role = role == "Trainer" ? "Trainer" : "User";
+
             try
             {
-                var user = await _fb.RegisterAsync(fullName, email, password);
+                var user = await _fb.RegisterAsync(fullName, email, password, role);
                 await SignInCookie(user);
-                return RedirectToAction("Dashboard", "Home");
+                return RedirectToAction("Index", "Home");
             }
             catch (FirebaseAuthException ex) when (ex.AuthErrorCode == AuthErrorCode.EmailAlreadyExists)
             {

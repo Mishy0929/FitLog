@@ -1,0 +1,117 @@
+﻿@using FitLog.Models
+@{
+    ViewData["Title"] = "Connections";
+    bool isTrainer = ViewBag.IsTrainer;
+    var requests = (List<TrainerRequest>)ViewBag.Requests;
+    string uid = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value;
+}
+
+<h1>@(isTrainer ? "My Clients" : "My Trainer")</h1>
+
+<div class="section">
+    <h2>Requests</h2>
+    @if (!requests.Any())
+    {
+        <p>No requests yet.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead><tr><th>Client</th><th>Trainer</th><th>Sent by</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in requests)
+                {
+                    bool canAnswer = r.Status == "Pending" &&
+                    (r.InitiatedBy == "Client" ? r.TrainerId == uid : r.ClientId == uid);
+                    <tr>
+                        <td>@r.Client?.FullName</td>
+                        <td>@r.Trainer?.FullName</td>
+                        <td>@r.InitiatedBy</td>
+                        <td>@r.Status</td>
+                        <td>
+                            @if (canAnswer)
+                            {
+                                <form asp-action="Respond" method="post" style="display:inline">
+                                    <input type="hidden" name="id" value="@r.Id" />
+                                    <button name="accept" value="true" class="btn btn-sm btn-primary">Accept</button>
+                                    <button name="accept" value="false" class="btn btn-sm btn-outline">Decline</button>
+                                </form>
+                            }
+                            else if (r.Status == "Pending")
+                            {
+
+                                <small>Waiting for reply</small>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@if (isTrainer)
+{
+    <div class="section">
+        <h2>Invite a client</h2>
+        <form asp-action="InviteClient" method="post" class="filters">
+            <input type="email" name="email" placeholder="client@example.com" required />
+            <button class="btn btn-primary">Send invitation</button>
+        </form>
+    </div>
+
+    <div class="section">
+        <h2>Accepted clients</h2>
+        @{
+            var clients = (List<User>)ViewBag.Clients;
+        }
+        @if (!clients.Any())
+        {
+            <p>No clients yet.</p>
+        }
+        else
+        {
+            <div class="pr-grid">
+                @foreach (var c in clients)
+                {
+                    <div class="pr-card"><h3>@c.FullName</h3><small>@c.Email</small></div>
+                }
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="section">
+        <h2>Find a trainer</h2>
+        @{
+            var trainers = (List<User>)ViewBag.Trainers; string? mine = ViewBag.MyTrainerId;
+        }
+        @if (!trainers.Any())
+        {
+            <p>No trainers available yet.</p>
+        }
+        else
+        {
+            <div class="pr-grid">
+                @foreach (var t in trainers)
+                {
+                    <div class="pr-card">
+                        <h3>@t.FullName</h3>
+                        @if (t.Id == mine)
+                        {
+                            <small>✅ Your trainer</small>
+                        }
+                        else
+                        {
+                            <form asp-action="RequestTrainer" method="post">
+                                <input type="hidden" name="trainerId" value="@t.Id" />
+                                <button class="btn btn-sm btn-primary">Request</button>
+                            </form>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}

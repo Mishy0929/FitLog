@@ -1,5 +1,6 @@
 ﻿@{
     var isAuth = User.Identity?.IsAuthenticated ?? false;
+    var isTrainer = User.IsInRole("Trainer");
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -23,6 +24,7 @@
                 {
                     <a class="link" asp-controller="Home" asp-action="Dashboard">Dashboard</a>
                     <a class="link" asp-controller="Exercise" asp-action="Index">Exercises</a>
+                    <a class="link" asp-controller="Connections" asp-action="Index">@(isTrainer ? "Clients" : "Trainer")</a>
                     <span class="nav-user">Hi, @User.Identity!.Name</span>
                     <a class="btn btn-outline btn-sm" asp-controller="Auth" asp-action="Logout">Log out</a>
                 }

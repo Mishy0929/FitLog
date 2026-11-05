@@ -1,0 +1,41 @@
+﻿@{
+    ViewData["Title"] = "Home";
+    var name = User.Identity?.Name ?? "there";
+    var first = name.Split(' ')[0];
+    var hour = DateTime.Now.Hour;
+    var greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    bool isTrainer = User.IsInRole("Trainer");
+}
+
+<section class="welcome">
+    <div>
+        <h1>@greeting, @first! 👋</h1>
+        <p>@(isTrainer ? "Ready to check in on your clients today?" : "Ready to crush today's workout?")</p>
+        <div class="hero-actions">
+            <a class="btn btn-white btn-lg" asp-controller="Exercise" asp-action="Index">Log a workout</a>
+            <a class="btn btn-lg welcome-ghost" asp-controller="Home" asp-action="Dashboard">View dashboard</a>
+        </div>
+    </div>
+    <div class="welcome-emoji">@(isTrainer ? "🧑‍🏫" : "🏋️‍♀️")</div>
+</section>
+
+<section class="section">
+    <h2>Quick actions</h2>
+    <div class="grid-3">
+        <a class="card action-card" asp-controller="Exercise" asp-action="Index">
+            <div class="icon">📝</div><h3>Exercise library</h3><p>Browse exercises and log your sets.</p>
+        </a>
+        <a class="card action-card" asp-controller="Home" asp-action="Dashboard">
+            <div class="icon">🏆</div><h3>My progress</h3><p>See your records and recent workouts.</p>
+        </a>
+        <a class="card action-card" asp-controller="Connections" asp-action="Index">
+            <div class="icon">@(isTrainer ? "👥" : "🤝")</div>
+            <h3>@(isTrainer ? "My clients" : "My trainer")</h3>
+            <p>@(isTrainer ? "Accept requests and invite clients." : "Find a trainer and manage requests.")</p>
+        </a>
+    </div>
+</section>
+
+<section class="tip-box">
+    <b>💡 Tip of the day:</b> Log your workout right after you finish. It's quicker, and your personal records update automatically.
+</section>

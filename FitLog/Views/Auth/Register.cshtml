@@ -14,6 +14,19 @@
 
         <form asp-action="Register" method="post">
             <div class="form-group">
+                <label>I am a...</label>
+                <div class="role-picker">
+                    <label class="role-option">
+                        <input type="radio" name="role" value="User" checked />
+                        <span><b>🏋️ Client</b><small>I want to log workouts and track progress</small></span>
+                    </label>
+                    <label class="role-option">
+                        <input type="radio" name="role" value="Trainer" />
+                        <span><b>🧑‍🏫 Trainer</b><small>I coach clients and manage their plans</small></span>
+                    </label>
+                </div>
+            </div>
+            <div class="form-group">
                 <label for="fullName">Full name</label>
                 <input id="fullName" name="fullName" type="text" placeholder="Your name" required />
             </div>

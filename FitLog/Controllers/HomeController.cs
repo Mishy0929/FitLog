@@ -18,7 +18,13 @@ namespace FitLog.Controllers
             _fb = fb;
         }
 
-        public IActionResult Index() => View();
+        public IActionResult Index()
+        {
+            if (User.Identity?.IsAuthenticated ?? false)
+                return View("MemberHome");
+
+            return View();
+        }
         public IActionResult Privacy() => View();
 
         [Authorize]

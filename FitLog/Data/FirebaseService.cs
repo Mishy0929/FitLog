@@ -43,11 +43,11 @@ namespace FitLog.Data
             return doc.RootElement.GetProperty("localId").GetString();
         }
 
-        public async Task<User> RegisterAsync(string fullName, string email, string password)
+        public async Task<User> RegisterAsync(string fullName, string email, string password, string role)
         {
             var rec = await FirebaseAuth.DefaultInstance.CreateUserAsync(new UserRecordArgs
             { Email = email, Password = password, DisplayName = fullName });
-            var user = new User { Id = rec.Uid, FullName = fullName, Email = email, Role = "User" };
+            var user = new User { Id = rec.Uid, FullName = fullName, Email = email, Role = role };
             await _db.Collection("Users").Document(rec.Uid).SetAsync(user);
             return user;
         }
@@ -152,5 +152,68 @@ namespace FitLog.Data
                 await _db.Collection("PersonalRecords").Document(pr.Id).SetAsync(pr);
             }
         }
+
+        // ---------- Trainer / client connections ----------
+        public async Task<List<User>> GetTrainersAsync()
+        {
+            var snap = await _db.Collection("Users").WhereEqualTo("Role", "Trainer").GetSnapshotAsync();
+            return snap.Documents.Select(d => d.ConvertTo<User>()).ToList();
+        }
+
+        public async Task<List<User>> GetClientsOfTrainerAsync(string trainerId)
+        {
+            var snap = await _db.Collection("Users").WhereEqualTo("TrainerId", trainerId).GetSnapshotAsync();
+            return snap.Documents.Select(d => d.ConvertTo<User>()).ToList();
+        }
+
+        public async Task<User?> GetUserByEmailAsync(string email)
+        {
+            var snap = await _db.Collection("Users").WhereEqualTo("Email", email).Limit(1).GetSnapshotAsync();
+            return snap.Count == 0 ? null : snap.Documents[0].ConvertTo<User>();
+        }
+
+        // all requests that involve this user (as client or trainer), with names filled in
+        public async Task<List<TrainerRequest>> GetRequestsForAsync(string userId)
+        {
+            var col = _db.Collection("TrainerRequests");
+            var asClient = await col.WhereEqualTo("ClientId", userId).GetSnapshotAsync();
+            var asTrainer = await col.WhereEqualTo("TrainerId", userId).GetSnapshotAsync();
+            var list = asClient.Documents.Concat(asTrainer.Documents)
+                .Select(d => d.ConvertTo<TrainerRequest>()).ToList();
+            foreach (var r in list)
+            {
+                r.Client = await GetUserAsync(r.ClientId);
+                r.Trainer = await GetUserAsync(r.TrainerId);
+            }
+            return list.OrderByDescending(r => r.CreatedAt).ToList();
+        }
+
+        public async Task<string?> CreateRequestAsync(string clientId, string trainerId, string initiatedBy)
+        {
+            var existing = await GetRequestsForAsync(clientId);
+            if (existing.Any(r => r.TrainerId == trainerId && r.Status != "Declined"))
+                return "A request or connection with this person already exists.";
+
+            await _db.Collection("TrainerRequests").AddAsync(new TrainerRequest
+            { ClientId = clientId, TrainerId = trainerId, InitiatedBy = initiatedBy });
+            return null;
+        }
+
+        public async Task<TrainerRequest?> GetRequestAsync(string id)
+        {
+            var snap = await _db.Collection("TrainerRequests").Document(id).GetSnapshotAsync();
+            return snap.Exists ? snap.ConvertTo<TrainerRequest>() : null;
+        }
+
+        public async Task RespondToRequestAsync(TrainerRequest req, bool accept)
+        {
+            req.Status = accept ? "Accepted" : "Declined";
+            await _db.Collection("TrainerRequests").Document(req.Id).SetAsync(req);
+            if (accept)
+                await _db.Collection("Users").Document(req.ClientId)
+                    .UpdateAsync("TrainerId", req.TrainerId);
+        }
     }
+
+
 }
