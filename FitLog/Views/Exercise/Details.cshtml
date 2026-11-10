@@ -1,46 +1,164 @@
 ﻿@model FitLog.Models.Exercise
 
 @{
-    ViewData["Title"] = @Model.Name;
+    ViewData["Title"] = Model.Name;
 }
 
-<h1>@Model.Name</h1>
-<p>@Model.Description</p>
-<p><strong>Category:</strong> @Model.Category | <strong>Unit:</strong> @Model.Unit</p>
+<div class="container mt-4">
 
-<a asp-action="Log" asp-route-id="@Model.Id" class="btn btn-primary">Log This Exercise</a>
-<a asp-action="Progress" asp-route-id="@Model.Id" class="btn btn-secondary">View Progress</a>
+    <a asp-action="Index"
+       class="btn btn-outline-secondary mb-3">
+        &larr; Back to Exercises
+    </a>
 
-<h3>Recent Logs</h3>
-@if (ViewBag.RecentLogs?.Count > 0)
-{
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Date</th>
-                <th>Reps x Weight</th>
-                <th>Notes</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var log in ViewBag.RecentLogs)
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <h1>@Model.Name</h1>
+
+            <span class="badge bg-primary">
+                @Model.Category
+            </span>
+
+            <span class="badge bg-success">
+                @Model.DifficultyLevel
+            </span>
+
+            <hr />
+
+            <h5>Exercise Description</h5>
+            <p style="white-space: pre-line;">@Model.Description</p>
+
+            <h4 class="mt-4">Recommended Workout</h4>
+
+            <div class="row g-3 mt-2">
+
+                <div class="col-md-4">
+                    <div class="card bg-light text-center p-3 h-100">
+                        <h2>@Model.RecommendedSets</h2>
+                        <p class="mb-0">Recommended Sets</p>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card bg-light text-center p-3 h-100">
+                        <h2>@Model.RecommendedReps</h2>
+                        <p class="mb-0">Recommended Reps</p>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card bg-light text-center p-3 h-100">
+                        <h2>@Model.RestSeconds s</h2>
+                        <p class="mb-0">Rest Between Sets</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="mt-4">
+
+                <h5>Required Equipment</h5>
+                <p style="white-space: pre-line;">@Model.Equipment</p>
+
+                <h5>How to Perform</h5>
+                <p style="white-space: pre-line;">@Model.Instructions</p>
+
+                <h5>Measurement Unit</h5>
+                <p>@Model.Unit</p>
+
+            </div>
+
+            <hr />
+
+            <div class="d-flex flex-wrap gap-2">
+
+                <a asp-action="Log"
+                   asp-route-id="@Model.Id"
+                   class="btn btn-primary">
+                    Log This Exercise
+                </a>
+
+                <a asp-action="Progress"
+                   asp-route-id="@Model.Id"
+                   class="btn btn-secondary">
+                    View Progress
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <h3>Recent Workout Logs</h3>
+
+            @if (ViewBag.RecentLogs != null &&
+                        ViewBag.RecentLogs.Count > 0)
             {
-                <tr>
-                    <td>@log.WorkoutDate.ToString("MMM dd, yyyy")</td>
-                    <td>@log.Reps x @log.Weight.ToString("F1") kg</td>
-                    <td>@log.Notes</td>
-                    <td>
-                        <a asp-action="Edit" asp-route-id="@log.Id" class="btn btn-sm">Edit</a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
-else
-{
-    <p>No logs yet. <a asp-action="Log" asp-route-id="@Model.Id">Log your first workout</a></p>
-}
+                <div class="table-responsive">
 
-<a asp-action="Index" class="btn btn-secondary">Back</a>
+                    <table class="table table-striped">
+
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Reps x Weight</th>
+                                <th>Notes</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var log in ViewBag.RecentLogs)
+                            {
+                                <tr>
+
+                                    <td>
+                                        @log.WorkoutDate.ToString("MMM dd, yyyy")
+                                    </td>
+
+                                    <td>
+                                        @log.Reps x @log.Weight.ToString("F1") kg
+                                    </td>
+
+                                    <td>
+                                        @log.Notes
+                                    </td>
+
+                                    <td>
+                                        <a asp-action="Edit"
+                                           asp-route-id="@log.Id"
+                                           class="btn btn-sm btn-outline-primary">
+                                            Edit
+                                        </a>
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+            else
+            {
+                <p class="text-muted">
+                    No workout logs yet.
+                    Start logging your exercises to track your progress!
+                </p>
+            }
+
+        </div>
+
+    </div>
+
+</div>
