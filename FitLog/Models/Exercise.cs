@@ -15,6 +15,8 @@ namespace FitLog.Models
         [FirestoreProperty][StringLength(200)] public string Description { get; set; } = string.Empty;
         [FirestoreProperty][StringLength(50)] public string Category { get; set; } = string.Empty;
         [FirestoreProperty][StringLength(30)] public string Unit { get; set; } = "kg";
+
+        [FirestoreProperty][StringLength(20)] public string Level { get; set; } = "Beginner"; 
         [FirestoreProperty] public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

@@ -14,18 +14,25 @@ namespace FitLog.Controllers
 
         private string GetUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
-        public async Task<IActionResult> Index(string? category, string? search)
+        private static readonly string[] Levels = { "Beginner", "Intermediate", "Advanced" };
+
+        public async Task<IActionResult> Index(string? category, string? level, string? search)
         {
             var all = await _fb.GetExercisesAsync();
             var q = all.AsEnumerable();
             if (!string.IsNullOrWhiteSpace(category)) q = q.Where(e => e.Category == category);
+            if (!string.IsNullOrWhiteSpace(level)) q = q.Where(e => e.Level == level);
             if (!string.IsNullOrWhiteSpace(search))
                 q = q.Where(e => e.Name.Contains(search, StringComparison.OrdinalIgnoreCase));
 
             ViewData["CurrentCategory"] = category;
+            ViewData["CurrentLevel"] = level;
             ViewData["CurrentSearch"] = search;
+            ViewData["Levels"] = Levels;
             ViewData["Categories"] = all.Select(e => e.Category).Distinct().OrderBy(c => c).ToList();
-            return View(q.OrderBy(e => e.Category).ThenBy(e => e.Name).ToList());
+
+            return View(q.OrderBy(e => Array.IndexOf(Levels, e.Level))
+                         .ThenBy(e => e.Category).ThenBy(e => e.Name).ToList());
         }
 
         public async Task<IActionResult> Details(string? id)

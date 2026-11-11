@@ -6,7 +6,7 @@
 
 <h1>@Model.Name</h1>
 <p>@Model.Description</p>
-<p><strong>Category:</strong> @Model.Category | <strong>Unit:</strong> @Model.Unit</p>
+<p><span class="level level-@Model.Level.ToLower()">@Model.Level</span> &nbsp; <strong>Category:</strong> @Model.Category | <strong>Unit:</strong> @Model.Unit</p>
 
 <a asp-action="Log" asp-route-id="@Model.Id" class="btn btn-primary">Log This Exercise</a>
 <a asp-action="Progress" asp-route-id="@Model.Id" class="btn btn-secondary">View Progress</a>

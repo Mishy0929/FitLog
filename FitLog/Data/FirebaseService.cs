@@ -47,20 +47,21 @@ namespace FitLog.Data
         {
             var rec = await FirebaseAuth.DefaultInstance.CreateUserAsync(new UserRecordArgs
             { Email = email, Password = password, DisplayName = fullName });
-            var user = new User { Id = rec.Uid, FullName = fullName, Email = email, Role = "User" };
+            var user = new User { Id = rec.Uid, FullName = fullName, Email = email, Role = role };
             await _db.Collection("Users").Document(rec.Uid).SetAsync(user);
             return user;
         }
 
         public async Task<User?> GetUserAsync(string uid)
         {
-            var snapshot = await _db.Collection("Users")
-                .Document(uid)
-                .GetSnapshotAsync();
+            var snap = await _db.Collection("Users").Document(uid).GetSnapshotAsync();
+            return snap.Exists ? snap.ConvertTo<User>() : null;
+        }
 
-            return snapshot.Exists
-                ? snapshot.ConvertTo<User>()
-                : null;
+        public async Task<User?> GetUserByEmailAsync(string email)
+        {
+            var snap = await _db.Collection("Users").WhereEqualTo("Email", email).Limit(1).GetSnapshotAsync();
+            return snap.Count == 0 ? null : snap.Documents[0].ConvertTo<User>();
         }
 
         // ---------- Exercises ----------
@@ -79,17 +80,54 @@ namespace FitLog.Data
         // ---------- Seeding ----------
         public async Task SeedExercisesAsync()
         {
-            var existing = await _db.Collection("Exercises").Limit(1).GetSnapshotAsync();
-            if (existing.Count > 0) return;
-            var seed = new (string, string, string)[]
+            var seed = new (string Name, string Category, string Unit, string Level, string Desc)[]
             {
-                ("Bench Press", "Chest", "kg"), ("Incline Dumbbell Press", "Chest", "kg"),
-                ("Deadlift", "Back", "kg"), ("Barbell Row", "Back", "kg"), ("Pull Up", "Back", "reps"),
-                ("Squat", "Legs", "kg"), ("Leg Press", "Legs", "kg"),
-                ("Overhead Press", "Shoulders", "kg"), ("Bicep Curl", "Arms", "kg"), ("Tricep Pushdown", "Arms", "kg")
+        // Beginner
+        ("Machine Chest Press", "Chest", "kg", "Beginner", "Guided chest press, a safe way to learn the movement."),
+        ("Dumbbell Bench Press", "Chest", "kg", "Beginner", "Press dumbbells from a flat bench."),
+        ("Lat Pulldown", "Back", "kg", "Beginner", "Pull the bar down to your upper chest."),
+        ("Goblet Squat", "Legs", "kg", "Beginner", "Squat while holding one dumbbell at your chest."),
+        ("Leg Press", "Legs", "kg", "Beginner", "Push the platform away on the leg press machine."),
+        ("Dumbbell Shoulder Press", "Shoulders", "kg", "Beginner", "Press dumbbells overhead while seated."),
+        ("Bicep Curl", "Arms", "kg", "Beginner", "Curl dumbbells up with controlled form."),
+        ("Tricep Pushdown", "Arms", "kg", "Beginner", "Push the cable bar down to work the triceps."),
+        // Intermediate
+        ("Bench Press", "Chest", "kg", "Intermediate", "Barbell press from a flat bench."),
+        ("Incline Dumbbell Press", "Chest", "kg", "Intermediate", "Press dumbbells on an incline bench."),
+        ("Barbell Row", "Back", "kg", "Intermediate", "Row a barbell to your waist with a flat back."),
+        ("Pull Up", "Back", "reps", "Intermediate", "Pull your chin over the bar."),
+        ("Squat", "Legs", "kg", "Intermediate", "Barbell back squat."),
+        ("Romanian Deadlift", "Legs", "kg", "Intermediate", "Hip hinge that targets hamstrings and glutes."),
+        ("Overhead Press", "Shoulders", "kg", "Intermediate", "Standing barbell press overhead."),
+        // Advanced
+        ("Deadlift", "Back", "kg", "Advanced", "Lift a barbell from the floor to a standing position."),
+        ("Front Squat", "Legs", "kg", "Advanced", "Squat with the barbell racked on the front of your shoulders."),
+        ("Weighted Pull Up", "Back", "kg", "Advanced", "Pull ups with extra weight attached."),
+        ("Power Clean", "Full Body", "kg", "Advanced", "Explosive lift from the floor to the shoulders."),
+        ("Weighted Dip", "Chest", "kg", "Advanced", "Dips with extra weight on a belt.")
             };
-            foreach (var (name, cat, unit) in seed)
-                await _db.Collection("Exercises").AddAsync(new Exercise { Name = name, Category = cat, Unit = unit, Description = $"{name} exercise" });
+
+            var col = _db.Collection("Exercises");
+            var snap = await col.GetSnapshotAsync();
+            var existing = new Dictionary<string, DocumentSnapshot>();
+            foreach (var d in snap.Documents)
+                if (d.ContainsField("Name")) existing.TryAdd(d.GetValue<string>("Name"), d);
+
+            foreach (var s in seed)
+            {
+                if (existing.TryGetValue(s.Name, out var doc))
+                {
+                    // existing exercise: add or fix its level
+                    if (!doc.ContainsField("Level") || doc.GetValue<string>("Level") != s.Level)
+                        await col.Document(doc.Id).UpdateAsync(new Dictionary<string, object>
+                { { "Level", s.Level }, { "Category", s.Category } });
+                }
+                else
+                {
+                    await col.AddAsync(new Exercise
+                    { Name = s.Name, Category = s.Category, Unit = s.Unit, Level = s.Level, Description = s.Desc });
+                }
+            }
         }
 
         public async Task SeedUsersAsync()
@@ -102,53 +140,35 @@ namespace FitLog.Data
 
             foreach (var (name, email, password, role) in accounts)
             {
-                UserRecord record;
-
-                try
-                {
-                    record = await FirebaseAuth.DefaultInstance
-                        .GetUserByEmailAsync(email);
-                }
-                catch (FirebaseAuthException ex)
-                    when (ex.AuthErrorCode == AuthErrorCode.UserNotFound)
-                {
-                    record = await FirebaseAuth.DefaultInstance
-                        .CreateUserAsync(new UserRecordArgs
-                        {
-                            Email = email,
-                            Password = password,
-                            DisplayName = name
-                        });
-                }
+                UserRecord? existing = null;
+                try { existing = await FirebaseAuth.DefaultInstance.GetUserByEmailAsync(email); }
                 catch (FirebaseAuthException ex) when (ex.AuthErrorCode == AuthErrorCode.UserNotFound) { }
 
-                var user = new User
+                var uid = existing?.Uid;
+                if (uid == null)
                 {
-                    Id = record.Uid,
-                    FullName = name,
-                    Email = email,
-                    Role = role
-                };
+                    var rec = await FirebaseAuth.DefaultInstance.CreateUserAsync(new UserRecordArgs
+                    { Email = email, Password = password, DisplayName = name });
+                    uid = rec.Uid;
+                }
 
-                await _db.Collection("Users")
-                    .Document(record.Uid)
-                    .SetAsync(user);
+                var docRef = _db.Collection("Users").Document(uid);
+                var snap = await docRef.GetSnapshotAsync();
+                if (snap.Exists)
+                    await docRef.UpdateAsync("Role", role);
+                else
+                    await docRef.SetAsync(new User { Id = uid, FullName = name, Email = email, Role = role });
             }
         }
 
         // ---------- Workout logs ----------
         public async Task<List<WorkoutLog>> GetLogsAsync(string userId, string? exerciseId = null)
         {
-            var snapshot = await _db.Collection("WorkoutLogs")
-                .WhereEqualTo("UserId", userId)
-                .GetSnapshotAsync();
-
-            var logs = snapshot.Documents
-                .Select(d => d.ConvertTo<WorkoutLog>())
-                .Where(l => string.IsNullOrWhiteSpace(exerciseId)
-                    || l.ExerciseId == exerciseId)
-                .OrderByDescending(l => l.WorkoutDate)
-                .ToList();
+            var snap = await _db.Collection("WorkoutLogs").WhereEqualTo("UserId", userId).GetSnapshotAsync();
+            var logs = snap.Documents.Select(d => d.ConvertTo<WorkoutLog>());
+            if (exerciseId != null) logs = logs.Where(l => l.ExerciseId == exerciseId);
+            return logs.ToList();
+        }
 
         public async Task<WorkoutLog?> GetLogAsync(string id)
         {
@@ -182,13 +202,19 @@ namespace FitLog.Data
             }
         }
 
-        public async Task<User?> GetUserByEmailAsync(string email)
+        // ---------- Trainer / client connections ----------
+        public async Task<List<User>> GetTrainersAsync()
         {
-            var snap = await _db.Collection("Users").WhereEqualTo("Email", email).Limit(1).GetSnapshotAsync();
-            return snap.Count == 0 ? null : snap.Documents[0].ConvertTo<User>();
+            var snap = await _db.Collection("Users").WhereEqualTo("Role", "Trainer").GetSnapshotAsync();
+            return snap.Documents.Select(d => d.ConvertTo<User>()).ToList();
         }
 
-        // all requests that involve this user (as client or trainer), with names filled in
+        public async Task<List<User>> GetClientsOfTrainerAsync(string trainerId)
+        {
+            var snap = await _db.Collection("Users").WhereEqualTo("TrainerId", trainerId).GetSnapshotAsync();
+            return snap.Documents.Select(d => d.ConvertTo<User>()).ToList();
+        }
+
         public async Task<List<TrainerRequest>> GetRequestsForAsync(string userId)
         {
             var col = _db.Collection("TrainerRequests");

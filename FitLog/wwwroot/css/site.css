@@ -525,3 +525,109 @@ main.container {
     .footer b {
         color: var(--pink)
     }
+
+/* role picker */
+.role-picker {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px
+}
+
+.role-option {
+    cursor: pointer;
+    margin: 0
+}
+
+    .role-option input {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0
+    }
+
+    .role-option span {
+        display: block;
+        border: 2px solid var(--border);
+        border-radius: 14px;
+        padding: 14px;
+        text-align: center;
+        transition: .15s;
+        height: 100%
+    }
+
+        .role-option span b {
+            display: block;
+            font-size: 1.05rem
+        }
+
+        .role-option span small {
+            display: block;
+            color: var(--muted);
+            font-weight: 400;
+            margin-top: 4px
+        }
+
+    .role-option input:checked + span {
+        border-color: var(--pink);
+        background: var(--pink-light)
+    }
+
+    .role-option:hover span {
+        border-color: var(--blue)
+    }
+
+@media(max-width:480px) {
+    .role-picker {
+        grid-template-columns: 1fr
+    }
+}
+
+/* level pills + badges */
+.pills {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 14px 0 18px
+}
+
+.pill {
+    padding: 8px 18px;
+    border-radius: 999px;
+    border: 2px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    font-weight: 700
+}
+
+    .pill:hover {
+        border-color: var(--pink)
+    }
+
+    .pill.active {
+        background: var(--pink);
+        border-color: var(--pink);
+        color: #fff
+    }
+
+.level {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 700
+}
+
+.level-beginner {
+    background: var(--blue-light);
+    color: var(--blue-dark)
+}
+
+.level-intermediate {
+    background: var(--pink-light);
+    color: var(--pink-dark)
+}
+
+.level-advanced {
+    background: var(--pink);
+    color: #fff
+}

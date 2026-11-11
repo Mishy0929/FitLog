@@ -1,10 +1,11 @@
-﻿using System.Security.Claims;
-using FirebaseAdmin.Auth;
+﻿using FirebaseAdmin.Auth;
 using FitLog.Data;
 using FitLog.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using System.Data;
+using System.Security.Claims;
 
 namespace FitLog.Controllers
 {
@@ -38,7 +39,7 @@ namespace FitLog.Controllers
         public IActionResult Register() => View();
 
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> Register(string fullName, string email, string password)
+        public async Task<IActionResult> Register(string fullName, string email, string password, string role)
         {
             if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
@@ -50,9 +51,12 @@ namespace FitLog.Controllers
                 ViewBag.Error = "Password must be at least 6 characters";
                 return View();
             }
+
+            role = role == "Trainer" ? "Trainer" : "User";
+
             try
             {
-                var user = await _fb.RegisterAsync(fullName, email, password);
+                var user = await _fb.RegisterAsync(fullName, email, password, role);
                 await SignInCookie(user);
                 return RedirectToAction("Dashboard", "Home");
             }
