@@ -255,5 +255,42 @@ namespace FitLog.Data
                 await _db.Collection("Users").Document(req.ClientId)
                     .UpdateAsync("TrainerId", req.TrainerId);
         }
+
+        // ---------- Profile (Update / Delete) ----------
+        public async Task UpdateProfileAsync(string uid, Dictionary<string, object?> fields)
+        {
+            await _db.Collection("Users").Document(uid)
+                .UpdateAsync(fields.ToDictionary(k => k.Key, k => k.Value!));
+
+            if (fields.TryGetValue("FullName", out var name) && name is string n)
+                await FirebaseAuth.DefaultInstance.UpdateUserAsync(new UserRecordArgs { Uid = uid, DisplayName = n });
+        }
+
+        public async Task DeleteAccountAsync(string uid)
+        {
+            var user = await GetUserAsync(uid);
+
+            foreach (var coll in new[] { "WorkoutLogs", "PersonalRecords" })
+            {
+                var snap = await _db.Collection(coll).WhereEqualTo("UserId", uid).GetSnapshotAsync();
+                foreach (var d in snap.Documents) await d.Reference.DeleteAsync();
+            }
+
+            foreach (var field in new[] { "ClientId", "TrainerId" })
+            {
+                var snap = await _db.Collection("TrainerRequests").WhereEqualTo(field, uid).GetSnapshotAsync();
+                foreach (var d in snap.Documents) await d.Reference.DeleteAsync();
+            }
+
+            if (user?.Role == "Trainer")
+            {
+                var clients = await _db.Collection("Users").WhereEqualTo("TrainerId", uid).GetSnapshotAsync();
+                foreach (var c in clients.Documents)
+                    await c.Reference.UpdateAsync("TrainerId", null);
+            }
+
+            await _db.Collection("Users").Document(uid).DeleteAsync();
+            await FirebaseAuth.DefaultInstance.DeleteUserAsync(uid);
+        }
     }
 }

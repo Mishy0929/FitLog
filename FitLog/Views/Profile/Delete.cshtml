@@ -1,0 +1,24 @@
+﻿@model FitLog.Models.DeleteAccountViewModel
+@{
+    ViewData["Title"] = "Delete account";
+}
+
+<section class="form-card">
+    <h1>Delete your account</h1>
+    <div class="alert alert-danger">
+        This permanently deletes your profile, login, workout logs, personal records and trainer connections.
+        This cannot be undone.
+    </div>
+
+    <form method="post" asp-action="Delete">
+        <div class="form-group">
+            <label asp-for="Confirm">Type <b>DELETE</b> to confirm</label>
+            <input asp-for="Confirm" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Confirm" class="text-danger"></span>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger">Delete my account</button>
+            <a class="btn btn-outline" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</section>

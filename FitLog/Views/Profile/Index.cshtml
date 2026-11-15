@@ -1,0 +1,76 @@
+﻿@model FitLog.Models.User
+@{
+    ViewData["Title"] = "Profile";
+    var isTrainer = Model.Role == "Trainer";
+    var isOwn = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == Model.Id;
+    var initial = string.IsNullOrEmpty(Model.FullName) ? "?" : Model.FullName.Substring(0, 1).ToUpper();
+}
+
+<section class="profile-card">
+    <div class="profile-head">
+        <div class="avatar">@initial</div>
+        <div>
+            <h1>@Model.FullName</h1>
+            <span class="badge">@(isTrainer ? "Trainer" : "Client")</span>
+        </div>
+        @if (isOwn)
+        {
+            <div class="home-actions">
+                <a class="btn btn-primary btn-sm" asp-action="Edit">Edit profile</a>
+                <a class="btn btn-outline btn-sm" asp-action="Delete">Delete account</a>
+            </div>
+        }
+    </div>
+
+    <dl class="profile-list">
+        <dt>Email</dt>
+        <dd>@Model.Email</dd>
+        <dt>Phone</dt>
+        <dd>@(Model.Phone ?? "-")</dd>
+        <dt>About</dt>
+        <dd>@(Model.Bio ?? "-")</dd>
+
+        @if (isTrainer)
+        {
+            <dt>Specialty</dt>
+            <dd>@(Model.Specialty ?? "-")</dd>
+            <dt>Experience</dt>
+            <dd>@(Model.YearsExperience?.ToString() ?? "-") years</dd>
+            <dt>Certifications</dt>
+            <dd>@(Model.Certifications ?? "-")</dd>
+            <dt>Rate per session</dt>
+            <dd>@(Model.Rate?.ToString("0.##") ?? "-")</dd>
+            @if (isOwn)
+            {
+                <dt>Clients</dt>
+                <dd>@ViewBag.ClientCount</dd>
+            }
+        }
+        else
+        {
+            <dt>Goal</dt>
+            <dd>@(Model.Goal ?? "-")</dd>
+            <dt>Fitness level</dt>
+            <dd>@(Model.FitnessLevel ?? "-")</dd>
+            <dt>Height</dt>
+            <dd>@(Model.HeightCm?.ToString("0.#") ?? "-") cm</dd>
+            <dt>Weight</dt>
+            <dd>@(Model.WeightKg?.ToString("0.#") ?? "-") kg</dd>
+            @if (isOwn)
+            {
+                <dt>My trainer</dt>
+                <dd>
+                    @if (ViewBag.Trainer is FitLog.Models.User t)
+                    {
+                        <a asp-action="Details" asp-route-id="@t.Id">@t.FullName</a>
+                    }
+                    else
+                    {
+
+                        <text>Not connected</text>
+                    }
+                </dd>
+            }
+        }
+    </dl>
+</section>

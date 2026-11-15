@@ -1,0 +1,94 @@
+﻿@model FitLog.Models.ClientHomeViewModel
+@{
+    ViewData["Title"] = "Home";
+    var first = Model.Me.FullName.Split(' ')[0];
+}
+
+<section class="home-hero">
+    <div>
+        <h1>Welcome back, @first 👋</h1>
+        <p class="muted">Ready for today's session? Here's where you stand.</p>
+    </div>
+    <div class="home-actions">
+        <a class="btn btn-primary" asp-controller="Exercise" asp-action="Index">Log a workout</a>
+        <a class="btn btn-outline" asp-controller="Home" asp-action="Dashboard">Full dashboard</a>
+    </div>
+</section>
+
+@if (!Model.Me.ProfileCompleted)
+{
+    <div class="alert alert-info">
+        Your profile isn't set up yet. <a asp-controller="Profile" asp-action="Create">Complete it now</a>
+        so your trainer knows your goals.
+    </div>
+}
+
+<section class="home-stats">
+    <div class="stat-card"><span class="stat-num">@Model.Stats.TotalWorkouts</span><span class="stat-label">Workouts logged</span></div>
+    <div class="stat-card"><span class="stat-num">@Model.Stats.TotalExercisesLogged</span><span class="stat-label">Exercises tried</span></div>
+    <div class="stat-card"><span class="stat-num">@Model.Stats.AverageWeight.ToString("0.#")</span><span class="stat-label">Avg weight</span></div>
+    <div class="stat-card"><span class="stat-num stat-text">@Model.Stats.MostFrequentExercise</span><span class="stat-label">Most frequent</span></div>
+</section>
+
+<div class="home-grid">
+    <section class="panel">
+        <h2>My trainer</h2>
+        @if (Model.Trainer != null)
+        {
+            <p><b>@Model.Trainer.FullName</b></p>
+            @if (!string.IsNullOrEmpty(Model.Trainer.Specialty))
+            {
+                <p class="muted">@Model.Trainer.Specialty</p>
+            }
+            <a class="btn btn-outline btn-sm" asp-controller="Profile" asp-action="Details" asp-route-id="@Model.Trainer.Id">View trainer profile</a>
+        }
+        else
+        {
+            <p class="muted">You aren't connected to a trainer yet.</p>
+        }
+        @if (Model.PendingRequests.Any())
+        {
+            <p class="muted">@Model.PendingRequests.Count pending request(s) waiting for a response.</p>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>Recent workouts</h2>
+        @if (!Model.Stats.RecentWorkouts.Any())
+        {
+            <p class="muted">No workouts yet. Log your first one!</p>
+        }
+        else
+        {
+            <ul class="plain-list">
+                @foreach (var w in Model.Stats.RecentWorkouts)
+                {
+                    <li><b>@(w.Exercise?.Name ?? "Exercise")</b> · @w.Weight kg × @w.Reps <span class="muted">@w.WorkoutDate.ToString("MMM d")</span></li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>Personal records</h2>
+        @if (!Model.Stats.PersonalRecords.Any())
+        {
+            <p class="muted">Your PRs will show up here.</p>
+        }
+        else
+        {
+            <ul class="plain-list">
+                @foreach (var p in Model.Stats.PersonalRecords.OrderByDescending(p => p.DateAchieved).Take(5))
+                {
+                    <li><b>@(p.Exercise?.Name ?? "Exercise")</b> · @p.MaxWeight kg × @p.MaxReps</li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>My profile</h2>
+        <p class="muted">@(string.IsNullOrEmpty(Model.Me.Goal) ? "No goal set yet." : "Goal: " + Model.Me.Goal)</p>
+        <a class="btn btn-outline btn-sm" asp-controller="Profile" asp-action="Index">View profile</a>
+    </section>
+</div>

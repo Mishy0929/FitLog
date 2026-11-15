@@ -17,7 +17,7 @@ namespace FitLog.Controllers
         [HttpGet]
         public IActionResult Login()
         {
-            if (User.Identity?.IsAuthenticated ?? false) return RedirectToAction("Dashboard", "Home");
+            if (User.Identity?.IsAuthenticated ?? false) return RedirectToAction("Index", "Home");
             return View();
         }
 
@@ -32,7 +32,7 @@ namespace FitLog.Controllers
                 return View();
             }
             await SignInCookie(user);
-            return RedirectToAction("Dashboard", "Home");
+            return RedirectToAction("Index", "Home");
         }
 
         [HttpGet]
@@ -58,7 +58,7 @@ namespace FitLog.Controllers
             {
                 var user = await _fb.RegisterAsync(fullName, email, password, role);
                 await SignInCookie(user);
-                return RedirectToAction("Dashboard", "Home");
+                return RedirectToAction("Index", "Home");
             }
             catch (FirebaseAuthException ex) when (ex.AuthErrorCode == AuthErrorCode.EmailAlreadyExists)
             {

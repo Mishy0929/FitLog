@@ -1,0 +1,103 @@
+﻿@model FitLog.Models.ProfileFormViewModel
+@{
+    ViewData["Title"] = Model.IsNew ? "Create profile" : "Edit profile";
+    var isTrainer = Model.Role == "Trainer";
+}
+
+<section class="form-card">
+    <h1>@(Model.IsNew ? "Create your profile" : "Edit your profile")</h1>
+    <p class="muted">@(isTrainer ? "Tell clients about your coaching." : "Help your trainer understand your goals.")</p>
+
+    <form method="post" asp-action="@(Model.IsNew ? "Create" : "Edit")">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="form-group">
+            <label>Email</label>
+            <input class="form-control" value="@Model.Email" disabled />
+        </div>
+
+        <div class="form-group">
+            <label asp-for="FullName"></label>
+            <input asp-for="FullName" class="form-control" />
+            <span asp-validation-for="FullName" class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Phone"></label>
+            <input asp-for="Phone" class="form-control" />
+            <span asp-validation-for="Phone" class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Bio">About you</label>
+            <textarea asp-for="Bio" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Bio" class="text-danger"></span>
+        </div>
+
+        @if (isTrainer)
+        {
+            <div class="form-group">
+                <label asp-for="Specialty"></label>
+                <select asp-for="Specialty" class="form-control"
+                        asp-items='new SelectList(new[] { "Strength training", "Weight loss", "Muscle gain", "Mobility & rehab", "Sports performance", "General fitness" })'>
+                    <option value="">Select…</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label asp-for="YearsExperience"></label>
+                    <input asp-for="YearsExperience" class="form-control" />
+                    <span asp-validation-for="YearsExperience" class="text-danger"></span>
+                </div>
+                <div class="form-group">
+                    <label asp-for="Rate"></label>
+                    <input asp-for="Rate" class="form-control" />
+                    <span asp-validation-for="Rate" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label asp-for="Certifications"></label>
+                <input asp-for="Certifications" class="form-control" />
+                <span asp-validation-for="Certifications" class="text-danger"></span>
+            </div>
+        }
+        else
+        {
+            <div class="form-group">
+                <label asp-for="Goal"></label>
+                <select asp-for="Goal" class="form-control"
+                        asp-items='new SelectList(new[] { "Build muscle", "Lose weight", "Get stronger", "Improve endurance", "Stay healthy" })'>
+                    <option value="">Select…</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label asp-for="FitnessLevel"></label>
+                <select asp-for="FitnessLevel" class="form-control"
+                        asp-items='new SelectList(new[] { "Beginner", "Intermediate", "Advanced" })'>
+                    <option value="">Select…</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label asp-for="HeightCm"></label>
+                    <input asp-for="HeightCm" class="form-control" />
+                    <span asp-validation-for="HeightCm" class="text-danger"></span>
+                </div>
+                <div class="form-group">
+                    <label asp-for="WeightKg"></label>
+                    <input asp-for="WeightKg" class="form-control" />
+                    <span asp-validation-for="WeightKg" class="text-danger"></span>
+                </div>
+            </div>
+        }
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">@(Model.IsNew ? "Create profile" : "Save changes")</button>
+            <a class="btn btn-outline" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

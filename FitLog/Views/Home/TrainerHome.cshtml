@@ -1,0 +1,74 @@
+﻿@model FitLog.Models.TrainerHomeViewModel
+@{
+    ViewData["Title"] = "Trainer Home";
+    var first = Model.Me.FullName.Split(' ')[0];
+}
+
+<section class="home-hero">
+    <div>
+        <h1>Hi Coach @first 🏋️</h1>
+        <p class="muted">Here's an overview of your clients.</p>
+    </div>
+    <div class="home-actions">
+        <a class="btn btn-outline" asp-controller="Exercise" asp-action="Index">Exercise library</a>
+        <a class="btn btn-outline" asp-controller="Profile" asp-action="Index">My profile</a>
+    </div>
+</section>
+
+@if (!Model.Me.ProfileCompleted)
+{
+    <div class="alert alert-info">
+        Your trainer profile isn't set up yet. <a asp-controller="Profile" asp-action="Create">Complete it now</a>
+        so clients can find you.
+    </div>
+}
+
+<section class="home-stats">
+    <div class="stat-card"><span class="stat-num">@Model.Clients.Count</span><span class="stat-label">Active clients</span></div>
+    <div class="stat-card"><span class="stat-num">@Model.PendingRequests.Count</span><span class="stat-label">Pending requests</span></div>
+    <div class="stat-card"><span class="stat-num stat-text">@(Model.Me.Specialty ?? "-")</span><span class="stat-label">Specialty</span></div>
+</section>
+
+<div class="home-grid">
+    <section class="panel panel-wide">
+        <h2>My clients</h2>
+        @if (!Model.Clients.Any())
+        {
+            <p class="muted">No clients yet. Accepted requests will appear here.</p>
+        }
+        else
+        {
+            <table class="table">
+                <thead><tr><th>Name</th><th>Goal</th><th>Level</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model.Clients)
+                    {
+                        <tr>
+                            <td>@c.FullName</td>
+                            <td>@(c.Goal ?? "-")</td>
+                            <td>@(c.FitnessLevel ?? "-")</td>
+                            <td><a class="btn btn-outline btn-sm" asp-controller="Profile" asp-action="Details" asp-route-id="@c.Id">View profile</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>Pending requests</h2>
+        @if (!Model.PendingRequests.Any())
+        {
+            <p class="muted">Nothing waiting on you.</p>
+        }
+        else
+        {
+            <ul class="plain-list">
+                @foreach (var r in Model.PendingRequests)
+                {
+                    <li><b>@(r.Client?.FullName ?? "Client")</b> <span class="muted">@(r.InitiatedBy == r.ClientId ? "wants to train with you" : "invited")</span></li>
+                }
+            </ul>
+        }
+    </section>
+</div>

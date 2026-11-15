@@ -19,6 +19,6 @@ namespace FitLog.Models
         [FirestoreProperty][Display(Name = "Workout Date")] public DateTime WorkoutDate { get; set; } = DateTime.UtcNow;
         [FirestoreProperty] public DateTime LoggedAt { get; set; } = DateTime.UtcNow;
 
-        public Exercise? Exercise { get; set; } /
+        public Exercise? Exercise { get; set; } 
     }
 }
