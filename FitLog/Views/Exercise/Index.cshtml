@@ -47,68 +47,56 @@
 
     @if (Model.Any())
     {
-        <div class="row">
+        <div class="exercise-grid">
 
             @foreach (var exercise in Model)
             {
-                <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card ex-card">
 
-                    <div class="card h-100 shadow-sm">
-
-                        <div class="card-body">
-
-                            <h5 class="card-title">
-                                @exercise.Name
-                            </h5>
-
-                            <span class="badge bg-primary">
-                                @exercise.Category
-                            </span>
-
-                            <span class="badge bg-success">
-                                @exercise.DifficultyLevel
-                            </span>
-
-                            <hr /> 
-
-                            <p class="text-muted">
-                                @exercise.Description
-                            </p>
-
-                            <div class="mb-2">
-                                <strong>Recommended Sets:</strong>
-                                @exercise.RecommendedSets
-                            </div>
-
-                            <div class="mb-2">
-                                <strong>Recommended Reps:</strong>
-                                @exercise.RecommendedReps
-                            </div>
-
-                            <div class="mb-2">
-                                <strong>Rest Time:</strong>
-                                @exercise.RestSeconds seconds
-                            </div>
-
-                            <div class="mb-3">
-                                <strong>Equipment:</strong>
-                                @exercise.Equipment
-                            </div>
-
-                            <a asp-controller="Exercise"
-                               asp-action="Details"
-                               asp-route-id="@exercise.Id"
-                               class="btn btn-primary w-100">
-                                View Exercise
-                            </a>
-
-                        </div>
-
+                    <div class="ex-top">
+                        <span class="ex-badge ex-category">@exercise.Category</span>
+                        <span class="ex-badge diff-@(Convert.ToString(exercise.DifficultyLevel)?.ToLower())">
+                            @exercise.DifficultyLevel
+                        </span>
                     </div>
+
+                    <h3 class="ex-title">@exercise.Name</h3>
+
+                    <p class="ex-desc">@exercise.Description</p>
+
+                    <div class="ex-stats">
+                        <div class="ex-stat">
+                            <b>@exercise.RecommendedSets</b>
+                            <small>Sets</small>
+                        </div>
+                        <div class="ex-stat">
+                            <b>@exercise.RecommendedReps</b>
+                            <small>Reps</small>
+                        </div>
+                        <div class="ex-stat">
+                            <b>@(exercise.RestSeconds)s</b>
+                            <small>Rest</small>
+                        </div>
+                    </div>
+
+                    <div class="ex-equipment">🏋️ @exercise.Equipment</div>
+
+                    <a asp-controller="Exercise"
+                       asp-action="Details"
+                       asp-route-id="@exercise.Id"
+                       class="btn btn-primary ex-btn">
+                        View Exercise
+                    </a>
 
                 </div>
             }
 
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-success">
+            No exercises found. Try another search.
         </div>
     }
     else
