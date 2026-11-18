@@ -31,7 +31,6 @@ namespace FitLog.Data
             }.Build();
         }
 
-        // ---------- Auth ----------
         public async Task<string?> SignInAsync(string email, string password)
         {
             var body = JsonSerializer.Serialize(new { email, password, returnSecureToken = true });
@@ -64,7 +63,6 @@ namespace FitLog.Data
             return snap.Count == 0 ? null : snap.Documents[0].ConvertTo<User>();
         }
 
-        // ---------- Exercises ----------
         public async Task<List<Exercise>> GetExercisesAsync()
         {
             var snap = await _db.Collection("Exercises").GetSnapshotAsync();
@@ -77,7 +75,6 @@ namespace FitLog.Data
             return snap.Exists ? snap.ConvertTo<Exercise>() : null;
         }
 
-        // ---------- Seeding ----------
         public async Task SeedExercisesAsync()
         {
             var existing = await _db.Collection("Exercises").Limit(1).GetSnapshotAsync();
@@ -123,8 +120,6 @@ namespace FitLog.Data
                     await docRef.SetAsync(new User { Id = uid, FullName = name, Email = email, Role = role });
             }
         }
-
-        // ---------- Workout logs ----------
         public async Task<List<WorkoutLog>> GetLogsAsync(string userId, string? exerciseId = null)
         {
             var snap = await _db.Collection("WorkoutLogs").WhereEqualTo("UserId", userId).GetSnapshotAsync();
@@ -142,7 +137,6 @@ namespace FitLog.Data
         public Task AddLogAsync(WorkoutLog log) => _db.Collection("WorkoutLogs").AddAsync(log);
         public Task SaveLogAsync(WorkoutLog log) => _db.Collection("WorkoutLogs").Document(log.Id).SetAsync(log);
 
-        // ---------- Personal records ----------
         public async Task<List<PersonalRecord>> GetPRsAsync(string userId)
         {
             var snap = await _db.Collection("PersonalRecords").WhereEqualTo("UserId", userId).GetSnapshotAsync();
@@ -164,8 +158,6 @@ namespace FitLog.Data
                 await _db.Collection("PersonalRecords").Document(pr.Id).SetAsync(pr);
             }
         }
-
-        // ---------- Trainer / client connections ----------
         public async Task<List<User>> GetTrainersAsync()
         {
             var snap = await _db.Collection("Users").WhereEqualTo("Role", "Trainer").GetSnapshotAsync();
