@@ -1,0 +1,65 @@
+﻿@model List<TrainerRequest>
+@{
+    ViewData["Title"] = "Requests";
+    var myId = (string)ViewBag.Uid;
+    var incoming = Model.Where(r => r.Status == "Pending" && r.InitiatedBy == "Client" && r.TrainerId == myId).ToList();
+    var sent = Model.Where(r => r.Status == "Pending" && r.InitiatedBy == "Trainer" && r.TrainerId == myId).ToList();
+    var past = Model.Where(r => r.Status != "Pending" && r.TrainerId == myId).ToList();
+}
+
+<h1>Requests and invitations</h1>
+
+<div class="card">
+    <h3>Invite a member</h3>
+    <form asp-action="Invite" method="post" class="filters">
+        <label>Member email <input type="email" name="email" required /></label>
+        <button class="btn btn-primary">Send invitation</button>
+    </form>
+</div>
+
+<h2>Requests from members</h2>
+@if (!incoming.Any())
+{
+    <p class="muted">No pending requests.</p>
+}
+@foreach (var r in incoming)
+{
+    <div class="card row between">
+        <span><strong>@(r.Client?.FullName ?? "A member")</strong> (@r.Client?.Email) wants you as their trainer.</span>
+        <span class="nowrap">
+            <form asp-action="Respond" method="post" class="inline">
+                <input type="hidden" name="id" value="@r.Id" /><input type="hidden" name="accept" value="true" />
+                <button class="btn btn-primary btn-small">Accept</button>
+            </form>
+            <form asp-action="Respond" method="post" class="inline">
+                <input type="hidden" name="id" value="@r.Id" /><input type="hidden" name="accept" value="false" />
+                <button class="btn btn-small">Decline</button>
+            </form>
+        </span>
+    </div>
+}
+
+<h2>Invitations you sent</h2>
+@if (!sent.Any())
+{
+    <p class="muted">No pending invitations.</p>
+}
+@foreach (var r in sent)
+{
+    <div class="card"><strong>@(r.Client?.FullName ?? "A member")</strong> <span class="badge off">Waiting for an answer</span></div>
+}
+
+@if (past.Any())
+{
+    <h2>Earlier</h2>
+    <table class="table compact">
+        <thead><tr><th>Member</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+            @foreach (var r in past)
+            {
+                <tr><td>@(r.Client?.FullName ?? "")</td><td>@r.Status</td><td>@r.CreatedAt.ToString("d MMM yyyy")</td></tr>
+            }
+        </tbody>
+    </table>
+}
+

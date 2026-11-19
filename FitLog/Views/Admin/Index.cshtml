@@ -1,0 +1,74 @@
+﻿@model AdminIndexModel
+@{
+    ViewData["Title"] = "Users";
+}
+
+<div class="row between">
+    <h1>Users</h1>
+    <a class="btn btn-primary" asp-action="Create">+ Create account</a>
+</div>
+
+@if (TempData["Temp"] is string tempInfo)
+{
+    var parts = tempInfo.Split('|');
+    <div class="alert ok">
+        Temporary password for <strong>@parts[0]</strong>: <code>@parts[1]</code><br />
+        Copy it now and give it to the user. It is shown only once, and they must change it at their first sign-in.
+    </div>
+}
+
+<form method="get" action="@Url.Action("Index", "Admin")" class="card filters">
+    <label>Search <input type="text" name="q" value="@Model.Q" placeholder="Name or email" /></label>
+    <label>
+        Role
+        <select name="role">
+            <option value="">All</option>
+            @foreach (var r in new[] { "Member", "Trainer", "Admin" })
+            {
+                <option value="@r" selected="@(r == Model.Role)">@r</option>
+            }
+        </select>
+    </label>
+    <button class="btn">Filter</button>
+</form>
+
+<table class="table">
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Trainer</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var u in Model.Users)
+        {
+            <tr class="@(u.IsActive ? "" : "inactive")">
+                <td><strong>@u.FullName</strong></td>
+                <td>@u.Email</td>
+                <td><span class="badge">@u.Role</span></td>
+                <td>
+                    @if (u.Role == "Member")
+                    {
+                        <form asp-action="AssignTrainer" asp-route-id="@u.Id" method="post" class="inline">
+                            <select name="trainerId" onchange="this.form.submit()">
+                                <option value="">None</option>
+                                @foreach (var t in Model.Trainers)
+                                {
+                                    <option value="@t.Id" selected="@(t.Id == u.TrainerId)">@t.FullName</option>
+                                }
+                            </select>
+                        </form>
+                    }
+                </td>
+                <td>@(u.IsActive ? "Active" : "Deactivated")</td>
+                <td class="nowrap">
+                    <form asp-action="ResetPassword" asp-route-id="@u.Id" method="post" class="inline"
+                          onsubmit="return confirm('Reset the password for @u.FullName? A temporary password will be shown once.');">
+                        <button class="btn btn-small">Reset password</button>
+                    </form>
+                    @if (u.Id != Model.SelfId)
+                    {
+                        <form asp-action="SetActive" asp-route-id="@u.Id" asp-route-active="@(!u.IsActive)" method="post" class="inline">
+                            <button class="btn btn-small @(u.IsActive ? "btn-danger" : "")">@(u.IsActive ? "Deactivate" : "Activate")</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

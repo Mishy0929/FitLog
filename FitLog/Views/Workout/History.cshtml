@@ -1,0 +1,79 @@
+﻿@model HistoryViewModel
+@{
+    ViewData["Title"] = "Workout history";
+}
+ 
+<h1>@(Model.ReadOnly ? Model.OwnerName + "'s workout history" : "Workout history")</h1>
+ 
+<form method="get" action="@Model.FormAction" class="card filters">
+    <label>From <input type="date" name="from" value="@(Model.From?.ToString("yyyy-MM-dd"))" /></label>
+    <label>To <input type="date" name="to" value="@(Model.To?.ToString("yyyy-MM-dd"))" /></label>
+    <label>Exercise
+        <select name="exerciseId">
+            <option value="">All exercises</option>
+            @foreach (var e in Model.Exercises)
+            {
+                <option value="@e.Id" selected="@(e.Id == Model.ExerciseId)">@e.Name</option>
+            }
+        </select>
+    </label>
+    <button class="btn">Filter</button>
+    <a class="btn btn-ghost" href="@Model.FormAction">Clear</a>
+</form>
+ 
+@if (!Model.Workouts.Any())
+{
+    <p class="muted">No workouts found.</p>
+    @if (!Model.ReadOnly)
+    {
+        <a class="btn btn-primary" asp-action="Log">Log your first workout</a>
+    }
+}
+ 
+@foreach (var w in Model.Workouts)
+{
+    <div class="card">
+        <div class="row between">
+            <div>
+                <h3>@w.WorkoutDate.ToString("dddd, d MMM yyyy")</h3>
+                @if (!string.IsNullOrEmpty(w.PlanName))
+                {
+                    <span class="badge">Plan: @w.PlanName</span>
+                }
+            </div>
+            @if (!Model.ReadOnly)
+            {
+                <div class="nowrap">
+                    <a class="btn btn-small" asp-action="Edit" asp-route-id="@w.Id">Edit</a>
+                    <form asp-action="Delete" asp-route-id="@w.Id" method="post" class="inline"
+                          onsubmit="return confirm('Delete this workout? Your personal records will be recalculated.');">
+                        <button class="btn btn-small btn-danger">Delete</button>
+                    </form>
+                </div>
+            }
+        </div>
+ 
+        @if (!string.IsNullOrEmpty(w.Notes))
+        {
+            <p class="muted">@w.Notes</p>
+        }
+ 
+        @foreach (var ex in w.Exercises.OrderBy(e => e.OrderNo))
+        {
+            <div class="exblock">
+                <strong>@ex.ExerciseName</strong>
+                <table class="table compact">
+                    <thead><tr><th>Set</th><th>Reps</th><th>Weight (kg)</th></tr></thead>
+                    <tbody>
+                    @foreach (var s in ex.Sets.OrderBy(s => s.SetNo))
+                    {
+                        <tr><td>@s.SetNo</td><td>@s.Reps</td><td>@s.Weight.ToString("0.##")</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+ 
+ 

@@ -1,73 +1,57 @@
-﻿@{
-    ViewData["Title"] = "Home";
-    var isAuth = User.Identity?.IsAuthenticated ?? false;
+﻿@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
 }
 
-<section class="hero">
-    <div>
-        <h1>Lift. Log. <em>Level up.</em></h1>
-        <p>FitLog is your personal workout tracker. Log every set and rep, celebrate new personal records, and watch your progress grow. Trainers can manage clients and assign plans too.</p>
-        <div class="hero-actions">
-            @if (isAuth)
-            {
-                <a class="btn btn-primary btn-lg" asp-controller="Home" asp-action="Dashboard">Go to my dashboard</a>
-                <a class="btn btn-outline btn-lg" asp-controller="Exercise" asp-action="Index">Log a workout</a>
-            }
-            else
-            {
-                <a class="btn btn-primary btn-lg" asp-controller="Auth" asp-action="Register">Sign up free</a>
-                <a class="btn btn-outline btn-lg" asp-controller="Auth" asp-action="Login">Log in</a>
-            }
-        </div>
-    </div>
-    <div class="hero-art">
-        <div class="big">🏋️‍♀️</div>
-        <div class="mini-stat pink"><span>Bench Press PR</span><span>60.0 kg 🎉</span></div>
-        <div class="mini-stat"><span>This week</span><span>4 workouts</span></div>
-        <div class="mini-stat pink"><span>Progress</span><span>+12% 📈</span></div>
-    </div>
-</section>
+<h1>Welcome, @Model.Name</h1>
+<p class="muted">Signed in as @Model.Role</p>
 
-<section class="section">
-    <div class="section-title">
-        <h2>Everything you need to train smarter</h2>
-        <p>Simple tools built for lifters and their trainers.</p>
-    </div>
-    <div class="grid-3">
-        <div class="card"><div class="icon">📝</div><h3>Log workouts</h3><p>Record exercises with sets, reps and weight in seconds.</p></div>
-        <div class="card"><div class="icon">🏆</div><h3>Track records</h3><p>Personal records update automatically when you lift heavier.</p></div>
-        <div class="card"><div class="icon">📊</div><h3>See progress</h3><p>View your history and watch your strength improve over time.</p></div>
-        <div class="card"><div class="icon">🧑‍🏫</div><h3>Trainer tools</h3><p>Trainers manage clients, review history and assign plans.</p></div>
-    </div>
-</section>
-
-@if (!isAuth)
+@if (Model.Role == "Admin")
 {
-    <section class="ad-banner ad-pink">
-        <div>
-            <span class="badge">LIMITED OFFER</span>
-            <h2>Start your 30-day free trial</h2>
-            <p>Unlock progress charts and unlimited workout logs. No credit card needed.</p>
-        </div>
-        <a class="btn btn-white btn-lg" asp-controller="Auth" asp-action="Register">Claim offer</a>
-    </section>
+    <div class="grid">
+        <div class="card stat"><span>@Model.ClientCount</span>Members</div>
+        <div class="card stat"><span>@Model.PlanCount</span>Trainers</div>
+        <div class="card stat"><span>@Model.PendingTrainers</span>Trainer applications</div>
+    </div>
+    <div class="actions">
+        <a class="btn btn-primary" asp-controller="Admin" asp-action="Index">Manage users</a>
+        <a class="btn" asp-controller="Admin" asp-action="Create">Create account</a>
+        <a class="btn" asp-controller="Admin" asp-action="Applicants">Review applications</a>
+        <a class="btn" asp-controller="Exercise" asp-action="Index">Exercise library</a>
+    </div>
 }
-
-<section class="section">
-    <div class="section-title"><h2>How it works</h2></div>
-    <div class="steps">
-        <div class="step"><h3>Create your account</h3><p>Sign up in under a minute.</p></div>
-        <div class="step"><h3>Pick an exercise</h3><p>Browse the exercise library by muscle group.</p></div>
-        <div class="step"><h3>Log your sets</h3><p>Enter reps and weight after each lift.</p></div>
-        <div class="step"><h3>Watch yourself grow</h3><p>Check your dashboard for records and stats.</p></div>
+else if (Model.Role == "Trainer")
+{
+    <div class="grid">
+        <div class="card stat"><span>@Model.ClientCount</span>Clients</div>
+        <div class="card stat"><span>@Model.PlanCount</span>Workout plans</div>
+        <div class="card stat"><span>@Model.TotalWorkouts</span>My own workouts</div>
     </div>
-</section>
-
-<section class="ad-banner ad-blue">
-    <div>
-        <span class="badge">FOR TRAINERS</span>
-        <h2>Coaching clients? Manage them in one place.</h2>
-        <p>Monitor workout history and assign plans to every client.</p>
+    <div class="actions">
+        <a class="btn btn-primary" asp-controller="Trainer" asp-action="Clients">My clients</a>
+        <a class="btn" asp-controller="Trainer" asp-action="PlanCreate">Create a plan</a>
+        <a class="btn" asp-controller="Trainer" asp-action="Requests">Connection requests</a>
+        <a class="btn" asp-controller="Workout" asp-action="Log">Log my workout</a>
     </div>
-    <a class="btn btn-white btn-lg" asp-controller="Auth" asp-action="Register">Get started</a>
-</section>
+}
+else
+{
+    @if (Model.TrainerApplicationPending)
+    {
+        <div class="alert ok">Your trainer application is waiting for Admin approval.</div>
+    }
+    <div class="grid">
+        <div class="card stat"><span>@Model.TotalWorkouts</span>Workouts logged</div>
+        <div class="card stat">
+            <span>@(Model.LastWorkout.HasValue? Model.LastWorkout.Value.ToString("d MMM yyyy") : "None yet")</span>Last workout
+        </div>
+        <div class="card stat"><span>@Model.RecordCount</span>Personal records</div>
+        <div class="card stat"><span>@Model.AssignedPlans</span>Assigned plans</div>
+    </div>
+    <div class="actions">
+        <a class="btn btn-primary" asp-controller="Workout" asp-action="Log">Log a workout</a>
+        <a class="btn" asp-controller="Workout" asp-action="History">History</a>
+        <a class="btn" asp-controller="Progress" asp-action="Charts">Progress charts</a>
+        <a class="btn" asp-controller="Workout" asp-action="Plans">My plans</a>
+    </div>
+}

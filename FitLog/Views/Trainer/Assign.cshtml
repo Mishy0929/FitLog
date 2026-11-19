@@ -1,0 +1,36 @@
+﻿@model WorkoutPlan
+@{
+    ViewData["Title"] = "Assign plan";
+    var clients = (List<User>)ViewBag.Clients;
+    var assigned = (HashSet<string>)ViewBag.Assigned;
+}
+
+<h1>Assign "@Model.Name"</h1>
+
+@if (!clients.Any())
+{
+    <p class="muted">You have no clients yet. Accept a request or invite a member first.</p>
+    <a class="btn" asp-action="Requests">Go to requests</a>
+}
+else
+{
+    <form asp-action="Assign" asp-route-id="@Model.Id" method="post" class="card stack">
+        @foreach (var c in clients)
+        {
+            bool already = assigned.Contains(c.Id);
+            <label class="check">
+                <input type="checkbox" name="clientIds" value="@c.Id" disabled="@already" />
+                @c.FullName <span class="muted">(@c.Email)</span>
+                @if (already)
+                {
+                    <span class="badge">Already assigned</span>
+                }
+            </label>
+        }
+        <div class="actions">
+            <button class="btn btn-primary">Assign to selected clients</button>
+            <a class="btn btn-ghost" asp-action="Plans">Back to plans</a>
+        </div>
+    </form>
+}
+

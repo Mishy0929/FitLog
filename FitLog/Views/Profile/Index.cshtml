@@ -1,0 +1,71 @@
+﻿@model ProfileForm
+@{
+    ViewData["Title"] = "My profile";
+    string role = (string)ViewBag.Role;
+    bool isTrainer = role == "Trainer";
+    var levels = new[] { "", "Beginner", "Intermediate", "Advanced" };
+}
+
+<div class="narrow">
+    <h1>My profile</h1>
+    <p class="muted">
+        Role: @role
+        @if (!string.IsNullOrEmpty((string?)ViewBag.TrainerName))
+        {
+            <text> | Trainer: @ViewBag.TrainerName</text>
+        }
+    </p>
+
+    <form method="post" action="@Url.Action("Index", "Profile")" class="card stack">
+        @Html.AntiForgeryToken()
+        <label>Full name <input type="text" name="FullName" value="@Model.FullName" maxlength="100" required /></label>
+        <label>Email <input type="email" name="Email" value="@Model.Email" required /></label>
+        <label>Phone <input type="text" name="Phone" value="@Model.Phone" maxlength="30" /></label>
+        <label>About me <textarea name="Bio" maxlength="500">@Model.Bio</textarea></label>
+
+        @if (isTrainer)
+        {
+            <label>Specialization <input type="text" name="Specialization" value="@Model.Specialization" maxlength="100" /></label>
+            <label>Years of experience <input type="number" name="YearsExperience" value="@Model.YearsExperience" min="0" max="60" /></label>
+            <label>Certifications <textarea name="Certifications" maxlength="300">@Model.Certifications</textarea></label>
+        }
+        else if (role == "Member")
+        {
+            <label>Goal <input type="text" name="Goal" value="@Model.Goal" maxlength="200" /></label>
+            <label>
+                Level
+                <select name="Level">
+                    @foreach (var l in levels)
+                    {
+                        <option value="@l" selected="@(l == (Model.Level ?? ""))">@(l == "" ? "Not set" : l)</option>
+                    }
+                </select>
+            </label>
+            <label>Height (cm) <input type="number" name="HeightCm" value="@Model.HeightCm" min="50" max="250" step="0.1" /></label>
+            <label>Weight (kg) <input type="number" name="WeightKg" value="@Model.WeightKg" min="20" max="400" step="0.1" /></label>
+        }
+
+        <div class="actions">
+            <button class="btn btn-primary">Save profile</button>
+            <a class="btn btn-ghost" asp-controller="Auth" asp-action="ChangePassword">Change password</a>
+        </div>
+    </form>
+
+    @if (role == "Member")
+    {
+        <div class="card">
+            <h3>Become a trainer</h3>
+            @if ((bool)ViewBag.Applied)
+            {
+                <p class="muted">Your application is waiting for Admin approval.</p>
+            }
+            else
+            {
+                <p class="muted">Apply to coach other members. An Admin has to approve your application.</p>
+                <form asp-action="ApplyTrainer" method="post">
+                    <button class="btn">Apply as trainer</button>
+                </form>
+            }
+        </div>
+    }
+</div>

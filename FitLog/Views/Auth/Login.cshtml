@@ -1,29 +1,35 @@
-﻿@{
-    ViewData["Title"] = "Log in";
+﻿@model LoginForm
+@{
+    ViewData["Title"] = "Sign in";
 }
 
-<div class="auth-wrap">
-    <div class="auth-card">
-        <h1>Welcome back 💪</h1>
-        <p class="sub">Log in to continue tracking your progress.</p>
+<div class="auth-split">
+    <section class="auth-brand">
+        <div class="logo">Fit<span>Log</span></div>
+        <h1>Track every rep. Beat every record.</h1>
+        <p>FitLog is a workout tracker for members and trainers. Record your training, watch your strength grow and stay on plan with your coach.</p>
+        <ul class="features">
+            <li><div><strong>Log workouts</strong><br />Exercises, sets, reps and weight in a few taps.</div></li>
+            <li><div><strong>Personal records</strong><br />New best lifts are found for you automatically.</div></li>
+            <li><div><strong>Progress charts</strong><br />See your strength and weekly volume over time.</div></li>
+            <li><div><strong>Trainer plans</strong><br />Follow the plans your trainer assigns to you.</div></li>
+        </ul>
+    </section>
 
-        @if (ViewBag.Error != null)
-        {
-            <div class="alert alert-error">@ViewBag.Error</div>
-        }
-
-        <form asp-action="Login" method="post">
-            <div class="form-group">
-                <label for="email">Email</label>
-                <input id="email" name="email" type="email" placeholder="you@example.com" required />
-            </div>
-            <div class="form-group">
-                <label for="password">Password</label>
-                <input id="password" name="password" type="password" placeholder="••••••••" required />
-            </div>
-            <button type="submit" class="btn btn-primary">Log in</button>
+    <section class="auth-panel">
+        <h2>Welcome back</h2>
+        <p class="muted">Sign in to continue to FitLog.</p>
+        <form asp-action="Login" method="post" class="stack">
+            <label>
+                Email
+                <input asp-for="Email" type="email" autocomplete="username" required />
+            </label>
+            <label>
+                Password
+                <input asp-for="Password" type="password" autocomplete="current-password" required />
+            </label>
+            <button class="btn btn-primary">Sign in</button>
         </form>
-
-        <p class="auth-foot">New here? <a asp-action="Register">Create an account</a></p>
-    </div>
+        <p class="muted">New to FitLog? <a asp-action="Register">Create an account</a></p>
+    </section>
 </div>

@@ -1,0 +1,57 @@
+﻿@model List<PlanAssignmentRow>
+@{
+    ViewData["Title"] = "My plans";
+}
+
+<h1>Plans assigned to me</h1>
+
+@if (!Model.Any())
+{
+    <p class="muted">Your trainer has not assigned a plan yet.</p>
+}
+
+@foreach (var row in Model)
+{
+    <div class="card">
+        <div class="row between">
+            <div>
+                <h3>@row.Assignment.PlanName</h3>
+                <span class="muted">Assigned @row.Assignment.AssignedOn.ToString("d MMM yyyy")</span>
+            </div>
+            @if (row.Plan != null)
+            {
+                <a class="btn btn-primary" asp-action="Log" asp-route-assignmentId="@row.Assignment.Id">Start this workout</a>
+            }
+        </div>
+
+        @if (row.Plan == null)
+        {
+            <p class="muted">This plan is no longer available.</p>
+        }
+        else
+        {
+            @if (!string.IsNullOrEmpty(row.Plan.Notes))
+            {
+                <p>@row.Plan.Notes</p>
+            }
+            <table class="table compact">
+                <thead><tr><th>Exercise</th><th>Target sets</th><th>Target reps</th></tr></thead>
+                <tbody>
+                    @foreach (var p in row.Plan.Exercises)
+                    {
+                        <tr><td>@p.ExerciseName</td><td>@p.TargetSets</td><td>@p.TargetReps</td></tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        <p class="muted">
+            Followed @row.Followed.Count time@(row.Followed.Count == 1 ? "" : "s")
+            @if (row.Followed.Any())
+            {
+                <text>, last on @row.Followed.Max(w => w.WorkoutDate).ToString("d MMM yyyy")</text>
+            }
+        </p>
+    </div>
+}
+    

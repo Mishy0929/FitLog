@@ -1,0 +1,32 @@
+﻿@model List<ClientRow>
+@{
+    ViewData["Title"] = "My clients";
+}
+
+<div class="row between">
+    <h1>My clients</h1>
+    <a class="btn" asp-action="Requests">Requests and invitations</a>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="muted">You have no clients yet. Accept a request or invite a member from the Requests page.</p>
+}
+else
+{
+    <table class="table">
+        <thead><tr><th>Name</th><th>Email</th><th>Goal</th><th>Last workout</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <td><strong>@r.Client.FullName</strong></td>
+                    <td>@r.Client.Email</td>
+                    <td>@r.Client.Goal</td>
+                    <td>@(r.LastWorkout.HasValue? r.LastWorkout.Value.ToString("d MMM yyyy") : "No workouts yet")</td>
+                    <td><a class="btn btn-small" asp-action="Client" asp-route-id="@r.Client.Id">Open</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

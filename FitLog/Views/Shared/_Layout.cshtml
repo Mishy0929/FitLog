@@ -1,7 +1,4 @@
-﻿@{
-    var isAuth = User.Identity?.IsAuthenticated ?? false;
-}
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -10,42 +7,86 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    @if (!isAuth)
-    {
-        <div class="promo-bar">🎉 New members get a free 30-day trial of the progress charts. <a asp-controller="Auth" asp-action="Register">Join now</a></div>
-    }
-    <header class="navbar">
-        <div class="container nav-inner">
-            <a class="brand" asp-controller="Home" asp-action="Index">💪 Fit<span>Log</span></a>
-            <nav class="nav-links">
-                <a class="link" asp-controller="Home" asp-action="Index">Home</a>
-                @if (isAuth)
-                {
-                    <a class="link" asp-controller="Home" asp-action="Dashboard">Dashboard</a>
-                    <a class="link" asp-controller="Exercise" asp-action="Index">Exercises</a>
-                    <span class="nav-user">Hi, @User.Identity!.Name</span>
-                    <a class="btn btn-outline btn-sm" asp-controller="Auth" asp-action="Logout">Log out</a>
-                }
-                else
-                {
-                    <a class="btn btn-outline btn-sm" asp-controller="Auth" asp-action="Login">Log in</a>
-                    <a class="btn btn-primary btn-sm" asp-controller="Auth" asp-action="Register">Sign up</a>
-                }
-            </nav>
+    <header class="topbar">
+        <div class="wrap bar">
+            <a class="brand" asp-controller="Home" asp-action="Index">FitLog</a>
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <nav class="nav">
+                    <a asp-controller="Home" asp-action="Index">Dashboard</a>
+
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Admin" asp-action="Index">Users</a>
+                        <a asp-controller="Admin" asp-action="Applicants">Trainer applications</a>
+                        <a asp-controller="Exercise" asp-action="Index">Exercises</a>
+                    }
+                    else
+                    {
+                        @if (User.IsInRole("Trainer"))
+                        {
+                            <a asp-controller="Trainer" asp-action="Clients">Clients</a>
+                            <a asp-controller="Trainer" asp-action="Plans">Plans</a>
+                            <a asp-controller="Trainer" asp-action="Requests">Requests</a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Workout" asp-action="Plans">My plans</a>
+                            <a asp-controller="Profile" asp-action="Trainer">My trainer</a>
+                        }
+                        <a asp-controller="Workout" asp-action="Log">Log workout</a>
+                        <a asp-controller="Workout" asp-action="History">History</a>
+                        <a asp-controller="Progress" asp-action="Charts">Progress</a>
+                        <a asp-controller="Progress" asp-action="Records">Records</a>
+                        <a asp-controller="Exercise" asp-action="Index">Exercises</a>
+                    }
+                    <a asp-controller="Profile" asp-action="Index">Profile</a>
+                </nav>
+                <form asp-controller="Auth" asp-action="Logout" method="post" class="logout">
+                    <span class="muted">@User.Identity.Name</span>
+                    <button class="btn btn-ghost">Sign out</button>
+                </form>
+            }
         </div>
     </header>
 
-    <main class="container">
-        @if (TempData["SuccessMessage"] != null)
+    <main class="wrap">
+        @if (TempData["Success"] is string okMessage)
         {
-            <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+            <div class="alert ok">@okMessage</div>
         }
+        @if (TempData["Error"] is string errorMessage)
+        {
+            <div class="alert err">@errorMessage</div>
+        }
+        @if (TempData["Records"] is string recordText)
+        {
+            <div class="alert pr">
+                @foreach (var line in recordText.Split('|', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    <div>&#127942; @line</div>
+                }
+            </div>
+        }
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert err">
+                <ul>
+                    @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <li>@(string.IsNullOrEmpty(err.ErrorMessage) ? "That value is not valid." : err.ErrorMessage)</li>
+                    }
+                </ul>
+            </div>
+        }
+
         @RenderBody()
     </main>
 
-    <footer class="footer">© @DateTime.Now.Year <b>FitLog</b> · Personal Workout &amp; Progress Tracking System</footer>
+    <footer class="wrap muted foot">FitLog &copy; @DateTime.Now.Year</footer>
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
+

@@ -1,0 +1,83 @@
+﻿@model ClientDetailViewModel
+@{
+    ViewData["Title"] = Model.Client.FullName;
+    var plans = (List<WorkoutPlan>)ViewBag.Plans;
+}
+
+<div class="row between">
+    <h1>@Model.Client.FullName</h1>
+    <a class="btn btn-ghost" asp-action="Clients">Back to clients</a>
+</div>
+
+<div class="grid">
+    <div class="card stat"><span>@Model.TotalWorkouts</span>Workouts logged</div>
+    <div class="card stat"><span>@(Model.LastWorkout.HasValue? Model.LastWorkout.Value.ToString("d MMM yyyy") : "None yet")</span>Last workout</div>
+    <div class="card stat"><span>@(string.IsNullOrEmpty(Model.Client.Level) ? "Not set" : Model.Client.Level)</span>Level</div>
+</div>
+
+<div class="card">
+    <p><strong>Email:</strong> @Model.Client.Email</p>
+    @if (!string.IsNullOrEmpty(Model.Client.Goal))
+    {
+        <p><strong>Goal:</strong> @Model.Client.Goal</p>
+    }
+    @if (Model.Client.HeightCm.HasValue || Model.Client.WeightKg.HasValue)
+    {
+        <p><strong>Body:</strong> @Model.Client.HeightCm cm, @Model.Client.WeightKg kg</p>
+    }
+    <div class="actions">
+        <a class="btn btn-primary" asp-action="ClientHistory" asp-route-id="@Model.Client.Id">Workout history</a>
+        <a class="btn" asp-action="ClientCharts" asp-route-id="@Model.Client.Id">Progress charts</a>
+        <a class="btn" asp-action="ClientRecords" asp-route-id="@Model.Client.Id">Personal records</a>
+        <form asp-action="RemoveClient" asp-route-id="@Model.Client.Id" method="post" class="inline"
+              onsubmit="return confirm('Remove this client? Their data is kept.');">
+            <button class="btn btn-danger">Remove client</button>
+        </form>
+    </div>
+</div>
+
+<h2>Assigned plans</h2>
+
+@if (plans.Any())
+{
+    <form asp-action="AssignToClient" method="post" class="card filters">
+        <input type="hidden" name="clientId" value="@Model.Client.Id" />
+        <label>
+            Assign a plan
+            <select name="planId">
+                @foreach (var p in plans)
+                {
+                    <option value="@p.Id">@p.Name</option>
+                }
+            </select>
+        </label>
+        <button class="btn">Assign</button>
+    </form>
+}
+else
+{
+    <p class="muted">You have no plans yet. <a asp-action="PlanCreate">Create one</a>.</p>
+}
+
+@foreach (var row in Model.Assignments)
+{
+    <div class="card">
+        <div class="row between">
+            <div>
+                <h3>@row.Assignment.PlanName</h3>
+                <span class="muted">Assigned @row.Assignment.AssignedOn.ToString("d MMM yyyy")</span>
+            </div>
+            <form asp-action="Unassign" asp-route-id="@row.Assignment.Id" method="post"
+                  onsubmit="return confirm('Unassign this plan?');">
+                <button class="btn btn-small btn-danger">Unassign</button>
+            </form>
+        </div>
+        <p>
+            Followed @row.Followed.Count time@(row.Followed.Count == 1 ? "" : "s")
+            @if (row.Followed.Any())
+            {
+                <text>, last on @row.Followed.Max(w => w.WorkoutDate).ToString("d MMM yyyy")</text>
+            }
+        </p>
+    </div>
+}

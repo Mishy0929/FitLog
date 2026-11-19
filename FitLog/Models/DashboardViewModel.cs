@@ -2,11 +2,15 @@
 {
     public class DashboardViewModel
     {
+        public string Role { get; set; } = "Member";
+        public string Name { get; set; } = "";
         public int TotalWorkouts { get; set; }
-        public int TotalExercisesLogged { get; set; }
-        public double AverageWeight { get; set; }
-        public List<WorkoutLog> RecentWorkouts { get; set; } = new();
-        public List<PersonalRecord> PersonalRecords { get; set; } = new();
-        public string MostFrequentExercise { get; set; } = string.Empty;
+        public DateTime? LastWorkout { get; set; }
+        public int RecordCount { get; set; }
+        public int AssignedPlans { get; set; }
+        public int ClientCount { get; set; }
+        public int PlanCount { get; set; }
+        public int PendingTrainers { get; set; }
+        public bool TrainerApplicationPending { get; set; }
     }
 }

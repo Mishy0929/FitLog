@@ -1,0 +1,84 @@
+﻿@model ChartViewModel
+@{
+    ViewData["Title"] = "Progress charts";
+}
+
+<h1>@(string.IsNullOrEmpty(Model.OwnerName) ? "Progress charts" : Model.OwnerName + " - progress charts")</h1>
+
+<form method="get" action="@Model.FormAction" class="card filters">
+    <label>
+        Exercise
+        <select name="exerciseId">
+            @foreach (var e in Model.Exercises)
+            {
+                <option value="@e.Id" selected="@(e.Id == Model.ExerciseId)">@e.Name</option>
+            }
+        </select>
+    </label>
+    <label>
+        Measure
+        <select name="metric">
+            <option value="weight" selected="@(Model.Metric == "weight")">Best weight</option>
+            <option value="est1rm" selected="@(Model.Metric == "est1rm")">Estimated 1RM</option>
+        </select>
+    </label>
+    <label>
+        Period
+        <select name="days">
+            <option value="30" selected="@(Model.Days == 30)">Last 30 days</option>
+            <option value="90" selected="@(Model.Days == 90)">Last 90 days</option>
+            <option value="365" selected="@(Model.Days == 365)">Last year</option>
+            <option value="0" selected="@(Model.Days == 0)">All time</option>
+        </select>
+    </label>
+    <button class="btn">Update</button>
+</form>
+
+<div class="card">
+    <h3>@(Model.Metric == "est1rm" ? "Estimated 1RM" : "Best weight") per workout day (kg)</h3>
+    @if (Model.LineLabels.Count == 0)
+    {
+        <p class="muted">No logged sets for this exercise in the chosen period.</p>
+    }
+    else
+    {
+        <div class="chartbox"><canvas id="lineChart"></canvas></div>
+    }
+</div>
+
+<div class="card">
+    <h3>Total weekly volume (sets x reps x weight, kg)</h3>
+    @if (Model.BarLabels.Count == 0)
+    {
+        <p class="muted">No workouts in the chosen period.</p>
+    }
+    else
+    {
+        <div class="chartbox"><canvas id="barChart"></canvas></div>
+    }
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script>
+        const lineLabels = @Html.Raw(JsonSerializer.Serialize(Model.LineLabels));
+        const lineValues = @Html.Raw(JsonSerializer.Serialize(Model.LineValues));
+        const barLabels = @Html.Raw(JsonSerializer.Serialize(Model.BarLabels));
+        const barValues = @Html.Raw(JsonSerializer.Serialize(Model.BarValues));
+
+        if (lineLabels.length) {
+            new Chart(document.getElementById('lineChart'), {
+                type: 'line',
+                data: { labels: lineLabels, datasets: [{ label: 'kg', data: lineValues, borderColor: '#2563eb', backgroundColor: '#2563eb', tension: 0.25 }] },
+                options: { maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+        if (barLabels.length) {
+            new Chart(document.getElementById('barChart'), {
+                type: 'bar',
+                data: { labels: barLabels, datasets: [{ label: 'Week starting', data: barValues, backgroundColor: '#16a34a' }] },
+                options: { maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+    </script>
+}

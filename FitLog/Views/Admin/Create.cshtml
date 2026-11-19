@@ -1,0 +1,39 @@
+﻿@model AdminCreateForm
+@{
+    ViewData["Title"] = "Create account";
+    var trainers = (List<User>)ViewBag.Trainers;
+}
+
+<div class="narrow">
+    <h1>Create account</h1>
+    <p class="muted">A temporary password is generated. The user must change it at their first sign-in.</p>
+
+    <form method="post" action="@Url.Action("Create", "Admin")" class="card stack">
+        @Html.AntiForgeryToken()
+        <label>Full name <input type="text" name="FullName" value="@Model.FullName" maxlength="100" required /></label>
+        <label>Email <input type="email" name="Email" value="@Model.Email" required /></label>
+        <label>
+            Role
+            <select name="Role">
+                @foreach (var r in new[] { "Member", "Trainer", "Admin" })
+                {
+                    <option value="@r" selected="@(r == Model.Role)">@r</option>
+                }
+            </select>
+        </label>
+        <label>
+            Trainer (members only)
+            <select name="TrainerId">
+                <option value="">None</option>
+                @foreach (var t in trainers)
+                {
+                    <option value="@t.Id" selected="@(t.Id == Model.TrainerId)">@t.FullName</option>
+                }
+            </select>
+        </label>
+        <div class="actions">
+            <button class="btn btn-primary">Create account</button>
+            <a class="btn btn-ghost" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>

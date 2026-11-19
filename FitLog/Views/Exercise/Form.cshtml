@@ -1,0 +1,78 @@
+﻿@model ExerciseFormModel
+@{
+    bool isEdit = !string.IsNullOrEmpty(Model.Id);
+    ViewData["Title"] = isEdit ? "Edit exercise" : "Add exercise";
+    var levels = new[] { "Beginner", "Intermediate", "Advanced" };
+}
+
+<div class="narrow">
+    <h1>@ViewData["Title"]</h1>
+    <form method="post" action="@Url.Action(isEdit ? "Edit" : "Create", "Exercise")" class="card stack">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@Model.Id" />
+        <label>
+            Name (3 to 50 characters)
+            <input type="text" name="Name" value="@Model.Name" maxlength="50" required />
+        </label>
+        <label>
+            Category
+            <input type="text" name="Category" value="@Model.Category" maxlength="50" list="cats" required />
+            <datalist id="cats">
+                <option value="Chest" />
+                <option value="Back" />
+                <option value="Legs" />
+                <option value="Shoulders" />
+                <option value="Arms" />
+                <option value="Core" />
+                <option value="Full Body" />
+            </datalist>
+        </label>
+        <label>
+            Level
+            <select name="Level">
+                @foreach (var l in levels)
+                {
+                    <option value="@l" selected="@(l == Model.Level)">@l</option>
+                }
+            </select>
+        </label>
+        <label>
+            Equipment
+            <input type="text" name="Equipment" value="@Model.Equipment" maxlength="50" />
+        </label>
+        <label>
+            Description (up to 200 characters)
+            <textarea name="Description" maxlength="200">@Model.Description</textarea>
+        </label>
+
+        <h3>Recommended training</h3>
+        <p class="muted small">Set the sets to 0 if you do not want to give a recommendation.</p>
+        <div class="filters">
+            <label>
+                Sets (0-10)
+                <input type="number" name="RecommendedSets" value="@Model.RecommendedSets" min="0" max="10" />
+            </label>
+            <label>
+                Reps from
+                <input type="number" name="RepsMin" value="@Model.RepsMin" min="1" max="100" />
+            </label>
+            <label>
+                Reps to
+                <input type="number" name="RepsMax" value="@Model.RepsMax" min="1" max="100" />
+            </label>
+            <label>
+                Rest (seconds)
+                <input type="number" name="RestSeconds" value="@Model.RestSeconds" min="0" max="600" step="15" />
+            </label>
+        </div>
+        <label>
+            Form tip (up to 200 characters)
+            <textarea name="Tips" maxlength="200">@Model.Tips</textarea>
+        </label>
+
+        <div class="actions">
+            <button class="btn btn-primary">Save</button>
+            <a class="btn btn-ghost" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>

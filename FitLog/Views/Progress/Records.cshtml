@@ -1,0 +1,32 @@
+﻿@model RecordsViewModel
+@{
+    ViewData["Title"] = "Personal records";
+}
+
+<h1>@(string.IsNullOrEmpty(Model.OwnerName) ? "Personal records" : Model.OwnerName + " - personal records")</h1>
+
+@if (!Model.Records.Any())
+{
+    <p class="muted">No personal records yet. Log a workout with weights to set your first record.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>Exercise</th><th>Record</th><th>Value (kg)</th><th>Set</th><th>Achieved</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model.Records)
+            {
+                <tr>
+                    <td><strong>@r.ExerciseName</strong></td>
+                    <td>@(r.RecordType == "Est1RM" ? "Estimated 1RM" : "Max weight")</td>
+                    <td>@r.Value.ToString("0.##")</td>
+                    <td>@r.Reps x @r.Weight.ToString("0.##") kg</td>
+                    <td>@r.AchievedOn.ToString("d MMM yyyy")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+

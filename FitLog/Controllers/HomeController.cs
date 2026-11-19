@@ -1,50 +1,58 @@
 using System.Diagnostics;
-using System.Security.Claims;
 using FitLog.Data;
 using FitLog.Models;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FitLog.Controllers
 {
-    public class HomeController : Controller
+    [Authorize]
+    public class HomeController : AppController
     {
-        private readonly ILogger<HomeController> _logger;
         private readonly FirebaseService _fb;
+        public HomeController(FirebaseService fb) { _fb = fb; }
 
-        public HomeController(ILogger<HomeController> logger, FirebaseService fb)
+        public async Task<IActionResult> Index()
         {
-            _logger = logger;
-            _fb = fb;
-        }
-
-        public IActionResult Index() => View();
-        public IActionResult Privacy() => View();
-
-        [Authorize]
-        public async Task<IActionResult> Dashboard()
-        {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-            var logs = await _fb.GetLogsAsync(userId);
-            var prs = await _fb.GetPRsAsync(userId);
-            var exercises = (await _fb.GetExercisesAsync()).ToDictionary(e => e.Id);
-
-            foreach (var l in logs) l.Exercise = exercises.GetValueOrDefault(l.ExerciseId);
-            foreach (var p in prs) p.Exercise = exercises.GetValueOrDefault(p.ExerciseId);
-
-            var top = logs.GroupBy(l => l.ExerciseId).OrderByDescending(g => g.Count()).FirstOrDefault();
-
-            return View(new DashboardViewModel
+            var user = await _fb.GetUserAsync(Uid);
+            if (user == null)
             {
-                TotalWorkouts = logs.Count,
-                TotalExercisesLogged = logs.Select(l => l.ExerciseId).Distinct().Count(),
-                AverageWeight = logs.Any() ? logs.Average(l => l.Weight) : 0,
-                RecentWorkouts = logs.OrderByDescending(l => l.WorkoutDate).Take(5).ToList(),
-                PersonalRecords = prs,
-                MostFrequentExercise = top == null ? "-" : exercises.GetValueOrDefault(top.Key)?.Name ?? "-"
-            });
+                await HttpContext.SignOutAsync();
+                return RedirectToAction("Login", "Auth");
+            }
+
+            var vm = new DashboardViewModel { Role = user.Role, Name = user.FullName };
+
+            if (user.Role == "Admin")
+            {
+                // Admin screen: ClientCount = members, PlanCount = trainers (labelled in the view)
+                var members = (await _fb.GetUsersByRoleAsync("Member")).Count + (await _fb.GetUsersByRoleAsync("User")).Count;
+                vm.ClientCount = members;
+                vm.PlanCount = (await _fb.GetUsersByRoleAsync("Trainer")).Count;
+                vm.PendingTrainers = (await _fb.GetApplicantsAsync()).Count;
+                return View(vm);
+            }
+
+            var workouts = await _fb.GetWorkoutsAsync(user.Id);
+            vm.TotalWorkouts = workouts.Count;
+            vm.LastWorkout = workouts.FirstOrDefault()?.WorkoutDate;
+            vm.RecordCount = (await _fb.GetPRsAsync(user.Id)).Count(p => p.RecordType == "MaxWeight");
+
+            if (user.Role == "Trainer")
+            {
+                vm.ClientCount = (await _fb.GetClientsOfTrainerAsync(user.Id)).Count;
+                vm.PlanCount = (await _fb.GetPlansByTrainerAsync(user.Id)).Count;
+            }
+            else
+            {
+                vm.AssignedPlans = (await _fb.GetAssignmentsForClientAsync(user.Id)).Count;
+                vm.TrainerApplicationPending = user.RequestedTrainer;
+            }
+            return View(vm);
         }
 
+        [AllowAnonymous]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error() =>
             View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });

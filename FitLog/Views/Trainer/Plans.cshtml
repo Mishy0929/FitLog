@@ -1,0 +1,47 @@
+﻿@model List<PlanListRow>
+@{
+    ViewData["Title"] = "Workout plans";
+}
+
+<div class="row between">
+    <h1>Workout plans</h1>
+    <a class="btn btn-primary" asp-action="PlanCreate">+ Create plan</a>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="muted">You have not created a plan yet.</p>
+}
+
+@foreach (var row in Model)
+{
+    <div class="card">
+        <div class="row between">
+            <div>
+                <h3>@row.Plan.Name</h3>
+                <span class="muted">@row.Plan.Exercises.Count exercise@(row.Plan.Exercises.Count == 1 ? "" : "s") | assigned to @row.AssignedCount client@(row.AssignedCount == 1 ? "" : "s")</span>
+            </div>
+            <div class="nowrap">
+                <a class="btn btn-small btn-primary" asp-action="Assign" asp-route-id="@row.Plan.Id">Assign</a>
+                <a class="btn btn-small" asp-action="PlanEdit" asp-route-id="@row.Plan.Id">Edit</a>
+                <form asp-action="PlanDelete" asp-route-id="@row.Plan.Id" method="post" class="inline"
+                      onsubmit="return confirm('Delete this plan? It will be removed from every client it was assigned to.');">
+                    <button class="btn btn-small btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+        @if (!string.IsNullOrEmpty(row.Plan.Notes))
+        {
+            <p>@row.Plan.Notes</p>
+        }
+        <table class="table compact">
+            <thead><tr><th>Exercise</th><th>Sets</th><th>Reps</th></tr></thead>
+            <tbody>
+                @foreach (var e in row.Plan.Exercises)
+                {
+                    <tr><td>@e.ExerciseName</td><td>@e.TargetSets</td><td>@e.TargetReps</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

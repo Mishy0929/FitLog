@@ -1,0 +1,29 @@
+﻿@model List<User>
+@{
+    ViewData["Title"] = "Trainer applications";
+}
+
+<h1>Trainer applications</h1>
+
+@if (!Model.Any())
+{
+    <p class="muted">There are no applications waiting.</p>
+}
+
+@foreach (var u in Model)
+{
+    <div class="card row between">
+        <div>
+            <h3>@u.FullName</h3>
+            <span class="muted">@u.Email | applied @u.CreatedAt.ToString("d MMM yyyy")</span>
+        </div>
+        <span class="nowrap">
+            <form asp-action="Approve" asp-route-id="@u.Id" method="post" class="inline">
+                <button class="btn btn-primary btn-small">Approve</button>
+            </form>
+            <form asp-action="Reject" asp-route-id="@u.Id" method="post" class="inline">
+                <button class="btn btn-small btn-danger">Reject</button>
+            </form>
+        </span>
+    </div>
+}

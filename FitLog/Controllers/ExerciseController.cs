@@ -1,5 +1,4 @@
-﻿using System.Security.Claims;
-using FitLog.Data;
+﻿using FitLog.Data;
 using FitLog.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,109 +6,157 @@ using Microsoft.AspNetCore.Mvc;
 namespace FitLog.Controllers
 {
     [Authorize]
-    public class ExerciseController : Controller
+    public class ExerciseController : AppController
     {
+        public static readonly string[] Levels = { "Beginner", "Intermediate", "Advanced" };
+
         private readonly FirebaseService _fb;
-        public ExerciseController(FirebaseService fb) => _fb = fb;
+        public ExerciseController(FirebaseService fb) { _fb = fb; }
 
-        private string GetUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
-
-        public async Task<IActionResult> Index(string? category, string? search)
+        // ---------- library (everyone) ----------
+        public async Task<IActionResult> Index(string? q, string? category, string? level)
         {
-            var all = await _fb.GetExercisesAsync();
-            var q = all.AsEnumerable();
-            if (!string.IsNullOrWhiteSpace(category)) q = q.Where(e => e.Category == category);
-            if (!string.IsNullOrWhiteSpace(search))
-                q = q.Where(e => e.Name.Contains(search, StringComparison.OrdinalIgnoreCase));
+            bool manage = User.IsInRole("Trainer") || User.IsInRole("Admin");
+            var all = await _fb.GetExercisesAsync(includeInactive: manage);
 
-            ViewData["CurrentCategory"] = category;
-            ViewData["CurrentSearch"] = search;
-            ViewData["Categories"] = all.Select(e => e.Category).Distinct().OrderBy(c => c).ToList();
-            return View(q.OrderBy(e => e.Category).ThenBy(e => e.Name).ToList());
+            ViewBag.Categories = all.Select(e => e.Category).Distinct().OrderBy(c => c).ToList();
+            ViewBag.Manage = manage;
+            ViewBag.Q = q;
+            ViewBag.Category = category;
+            ViewBag.Level = level;
+            ViewBag.Levels = Levels;
+
+            var list = all.AsEnumerable();
+            if (!string.IsNullOrWhiteSpace(q))
+                list = list.Where(e => e.Name.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrEmpty(category)) list = list.Where(e => e.Category == category);
+            var filtered = list.ToList();
+
+            // counts shown on the level tabs (after search and category, before the level filter)
+            ViewBag.LevelCounts = Levels.ToDictionary(l => l, l => filtered.Count(e => e.Level == l));
+            ViewBag.TotalCount = filtered.Count;
+
+            if (!string.IsNullOrEmpty(level)) filtered = filtered.Where(e => e.Level == level).ToList();
+
+            return View(filtered
+                .OrderBy(e => Array.IndexOf(Levels, e.Level))
+                .ThenBy(e => e.Category)
+                .ThenBy(e => e.Name)
+                .ToList());
         }
 
-        public async Task<IActionResult> Details(string? id)
+        // ---------- create / edit (Trainer and Admin) ----------
+        [HttpGet, Authorize(Roles = "Trainer,Admin")]
+        public IActionResult Create() => View("Form", new ExerciseFormModel
         {
-            if (id == null) return NotFound();
-            var exercise = await _fb.GetExerciseAsync(id);
-            if (exercise == null) return NotFound();
+            Level = "Beginner",
+            Equipment = "Bodyweight",
+            RecommendedSets = 3,
+            RepsMin = 8,
+            RepsMax = 12,
+            RestSeconds = 60
+        });
 
-            var logs = (await _fb.GetLogsAsync(GetUserId(), id))
-                .OrderByDescending(l => l.WorkoutDate).Take(10).ToList();
-            ViewBag.RecentLogs = logs;
-            return View(exercise);
-        }
+        [HttpPost, Authorize(Roles = "Trainer,Admin")]
+        public Task<IActionResult> Create(ExerciseFormModel m) => SaveAsync(m, false);
 
-        [HttpGet]
-        public async Task<IActionResult> Log(string? id)
+        [HttpGet, Authorize(Roles = "Trainer,Admin")]
+        public async Task<IActionResult> Edit(string id)
         {
-            if (id == null) return NotFound();
-            var exercise = await _fb.GetExerciseAsync(id);
-            if (exercise == null) return NotFound();
-            ViewBag.Exercise = exercise;
-            return View();
-        }
-
-        [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> Log(string exerciseId, WorkoutLog log)
-        {
-            if (!ModelState.IsValid)
+            var e = await _fb.GetExerciseAsync(id);
+            if (e == null) return NotFound();
+            return View("Form", new ExerciseFormModel
             {
-                ViewBag.Exercise = await _fb.GetExerciseAsync(exerciseId);
-                return View(log);
+                Id = e.Id,
+                Name = e.Name,
+                Category = e.Category,
+                Description = e.Description,
+                Level = e.Level,
+                Equipment = e.Equipment,
+                RecommendedSets = e.RecommendedSets,
+                RepsMin = e.RepsMin,
+                RepsMax = e.RepsMax,
+                RestSeconds = e.RestSeconds,
+                Tips = e.Tips
+            });
+        }
+
+        [HttpPost, Authorize(Roles = "Trainer,Admin")]
+        public Task<IActionResult> Edit(ExerciseFormModel m) => SaveAsync(m, true);
+
+        // Exercises are deactivated, never deleted, so old workouts keep their exercise names.
+        [HttpPost, Authorize(Roles = "Trainer,Admin")]
+        public async Task<IActionResult> Toggle(string id)
+        {
+            var e = await _fb.GetExerciseAsync(id);
+            if (e == null) return NotFound();
+            e.IsActive = !e.IsActive;
+            await _fb.SaveExerciseAsync(e);
+            TempData["Success"] = e.IsActive ? $"{e.Name} is active again." : $"{e.Name} has been deactivated.";
+            return RedirectToAction("Index");
+        }
+
+        private async Task<IActionResult> SaveAsync(ExerciseFormModel m, bool isEdit)
+        {
+            m.Name = m.Name?.Trim();
+            m.Category = m.Category?.Trim();
+            m.Description = m.Description?.Trim();
+            m.Equipment = m.Equipment?.Trim();
+            m.Tips = m.Tips?.Trim();
+
+            if (string.IsNullOrEmpty(m.Name) || m.Name.Length < 3 || m.Name.Length > 50)
+                ModelState.AddModelError("Name", "Name must be 3 to 50 characters.");
+            if (string.IsNullOrEmpty(m.Category) || m.Category.Length > 50)
+                ModelState.AddModelError("Category", "Category is required (maximum 50 characters).");
+            if ((m.Description?.Length ?? 0) > 200)
+                ModelState.AddModelError("Description", "Description can be at most 200 characters.");
+            if ((m.Equipment?.Length ?? 0) > 50)
+                ModelState.AddModelError("Equipment", "Equipment can be at most 50 characters.");
+            if (!Levels.Contains(m.Level))
+                ModelState.AddModelError("Level", "Choose a level.");
+
+            // recommended training: 0 or empty sets means "no recommendation"
+            int sets = m.RecommendedSets ?? 0;
+            if (sets < 0 || sets > 10)
+                ModelState.AddModelError("RecommendedSets", "Recommended sets must be 0 to 10.");
+            else if (sets > 0)
+            {
+                if (!m.RepsMin.HasValue || !m.RepsMax.HasValue || m.RepsMin < 1 || m.RepsMax > 100 || m.RepsMin > m.RepsMax)
+                    ModelState.AddModelError("RepsMin", "Enter a reps range from 1 to 100 (the minimum cannot be above the maximum).");
             }
+            if (m.RestSeconds.HasValue && (m.RestSeconds < 0 || m.RestSeconds > 600))
+                ModelState.AddModelError("RestSeconds", "Rest time must be 0 to 600 seconds.");
+            if ((m.Tips?.Length ?? 0) > 200)
+                ModelState.AddModelError("Tips", "The tip can be at most 200 characters.");
 
-            log.Id = string.Empty;
-            log.UserId = GetUserId();
-            log.ExerciseId = exerciseId;
-            log.LoggedAt = DateTime.UtcNow;
-            log.WorkoutDate = DateTime.SpecifyKind(log.WorkoutDate.Date, DateTimeKind.Utc);
-            log.Notes ??= string.Empty;
+            if (ModelState.IsValid && await _fb.ExerciseNameExistsAsync(m.Name!, isEdit ? m.Id : null))
+                ModelState.AddModelError("Name", "An exercise with this name already exists.");
 
-            await _fb.AddLogAsync(log);
-            await _fb.UpdatePRAsync(log);
+            if (!ModelState.IsValid) return View("Form", m);
 
-            TempData["SuccessMessage"] = "Workout logged successfully!";
-            return RedirectToAction("Details", new { id = exerciseId });
-        }
+            Exercise e;
+            if (isEdit)
+            {
+                var existing = await _fb.GetExerciseAsync(m.Id ?? "");
+                if (existing == null) return NotFound();
+                e = existing;
+            }
+            else e = new Exercise { Unit = "kg" };
 
-        public async Task<IActionResult> Progress(string? id)
-        {
-            if (id == null) return NotFound();
-            var exercise = await _fb.GetExerciseAsync(id);
-            if (exercise == null) return NotFound();
+            e.Name = m.Name!;
+            e.Category = m.Category!;
+            e.Description = m.Description ?? "";
+            e.Level = m.Level!;
+            e.Equipment = string.IsNullOrEmpty(m.Equipment) ? "Bodyweight" : m.Equipment;
+            e.RecommendedSets = sets;
+            e.RepsMin = sets > 0 ? m.RepsMin!.Value : 0;
+            e.RepsMax = sets > 0 ? m.RepsMax!.Value : 0;
+            e.RestSeconds = m.RestSeconds ?? 0;
+            e.Tips = m.Tips ?? "";
 
-            ViewBag.Exercise = exercise;
-            ViewBag.Logs = (await _fb.GetLogsAsync(GetUserId(), id)).OrderBy(l => l.WorkoutDate).ToList();
-            return View();
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> Edit(string? id)
-        {
-            if (id == null) return NotFound();
-            var log = await _fb.GetLogAsync(id);
-            if (log == null) return NotFound();
-            if (log.UserId != GetUserId()) return Forbid();
-            return View(log);
-        }
-
-        [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(string id, WorkoutLog log)
-        {
-            var existing = await _fb.GetLogAsync(id);
-            if (existing == null) return NotFound();
-            if (existing.UserId != GetUserId()) return Forbid();
-            if (!ModelState.IsValid) return View(log);
-
-            existing.Reps = log.Reps;
-            existing.Weight = log.Weight;
-            existing.Notes = log.Notes ?? string.Empty;
-            existing.WorkoutDate = DateTime.SpecifyKind(log.WorkoutDate.Date, DateTimeKind.Utc);
-
-            await _fb.SaveLogAsync(existing);
-            await _fb.UpdatePRAsync(existing);
-            return RedirectToAction("Details", new { id = existing.ExerciseId });
+            await _fb.SaveExerciseAsync(e);
+            TempData["Success"] = isEdit ? "Exercise updated." : "Exercise added to the library.";
+            return RedirectToAction("Index");
         }
     }
 }

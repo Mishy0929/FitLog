@@ -1,0 +1,102 @@
+﻿@model TrainerPageModel
+@{
+    ViewData["Title"] = "My trainer";
+    var myId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+
+<h1>My trainer</h1>
+
+<div class="card">
+    @if (Model.Trainer != null)
+    {
+        <div class="row between">
+            <div>
+                <h3>@Model.Trainer.FullName</h3>
+                <p class="muted">
+                    @Model.Trainer.Specialization
+                    @if (Model.Trainer.YearsExperience.HasValue)
+                    {
+                        <text> | @Model.Trainer.YearsExperience years experience</text>
+                    }
+                </p>
+                @if (!string.IsNullOrEmpty(Model.Trainer.Bio))
+                {
+                    <p>@Model.Trainer.Bio</p>
+                }
+            </div>
+            <form asp-action="RemoveTrainer" method="post" onsubmit="return confirm('Disconnect from this trainer?');">
+                <button class="btn btn-danger">Disconnect</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <p class="muted">You are not connected to a trainer yet. Send a request below, or wait for an invitation.</p>
+    }
+</div>
+
+@{
+    var pendingInvites = Model.Requests.Where(r => r.Status == "Pending" && r.InitiatedBy == "Trainer" && r.ClientId == myId).ToList();
+}
+@if (pendingInvites.Any())
+{
+    <h2>Invitations</h2>
+    @foreach (var r in pendingInvites)
+    {
+        <div class="card row between">
+            <span><strong>@(r.Trainer?.FullName ?? "A trainer")</strong> invited you to train together.</span>
+            <span class="nowrap">
+                <form asp-action="Respond" method="post" class="inline">
+                    <input type="hidden" name="id" value="@r.Id" /><input type="hidden" name="accept" value="true" />
+                    <button class="btn btn-primary btn-small">Accept</button>
+                </form>
+                <form asp-action="Respond" method="post" class="inline">
+                    <input type="hidden" name="id" value="@r.Id" /><input type="hidden" name="accept" value="false" />
+                    <button class="btn btn-small">Decline</button>
+                </form>
+            </span>
+        </div>
+    }
+}
+
+<h2>Find a trainer</h2>
+@if (!Model.Trainers.Any())
+{
+    <p class="muted">There are no trainers available yet.</p>
+}
+else
+{
+    <table class="table">
+        <thead><tr><th>Trainer</th><th>Specialization</th><th>Experience</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var t in Model.Trainers)
+            {
+                var existing = Model.Requests.FirstOrDefault(r => r.TrainerId == t.Id && r.ClientId == myId && r.Status == "Pending");
+                <tr>
+                    <td><strong>@t.FullName</strong></td>
+                    <td>@t.Specialization</td>
+                    <td>@(t.YearsExperience.HasValue? t.YearsExperience + " years" : "")</td>
+                    <td>
+                        @if (Model.Trainer?.Id == t.Id)
+                        {
+                            <span class="badge">Your trainer</span>
+                        }
+                        else if (existing != null)
+                        {
+
+                            <span class="badge off">Request pending</span>
+                        }
+                        else
+                        {
+                            <form asp-action="RequestTrainer" method="post" class="inline">
+                                <input type="hidden" name="trainerId" value="@t.Id" />
+                                <button class="btn btn-small">Send request</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+

@@ -1,0 +1,148 @@
+﻿@model WorkoutForm
+@{
+    ViewData["Title"] = (string)ViewBag.Heading;
+    var exercises = (List<Exercise>)ViewBag.Exercises;
+}
+
+<h1>@ViewBag.Heading</h1>
+@if (!string.IsNullOrEmpty(Model.PlanName))
+{
+    <p class="muted">Following plan: <strong>@Model.PlanName</strong></p>
+}
+
+<form method="post" action="@ViewBag.FormAction" id="wf">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Id" value="@Model.Id" />
+    <input type="hidden" name="AssignmentId" value="@Model.AssignmentId" />
+    <input type="hidden" name="PlanName" value="@Model.PlanName" />
+
+    <div class="card stack">
+        <label>
+            Date
+            <input type="date" name="WorkoutDate" value="@Model.WorkoutDate.ToString("yyyy-MM-dd")"
+                   max="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+        </label>
+        <label>
+            Notes (optional)
+            <textarea name="Notes" maxlength="500">@Model.Notes</textarea>
+        </label>
+    </div>
+
+    <div id="exlist"></div>
+
+    <div class="actions">
+        <button type="button" class="btn" id="addEx">+ Add exercise</button>
+        <button class="btn btn-primary">Save workout</button>
+        <a class="btn btn-ghost" asp-action="History">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        const lib = @Html.Raw(JsonSerializer.Serialize(exercises.Select(e => new { e.Id, e.Name, e.Category })));
+        let data = @Html.Raw(JsonSerializer.Serialize(Model.Exercises));
+        const box = document.getElementById('exlist');
+
+        function esc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function options(selected) {
+            return '<option value="">Choose an exercise...</option>' +
+                lib.map(e => `<option value="${esc(e.Id)}" ${e.Id === selected ? 'selected' : ''}>${esc(e.Category)} - ${esc(e.Name)}</option>`).join('');
+        }
+
+            function hint(id) {
+            const e = lib.find(x => x.Id === id);
+            if (!e || !e.RecommendedSets) return '';
+            const reps = e.RepsMin === e.RepsMax ? e.RepsMin : e.RepsMin + '-' + e.RepsMax;
+            const rest = e.RestSeconds ? ', rest ' + (e.RestSeconds >= 120 ? (e.RestSeconds / 60) + ' min' : e.RestSeconds + ' s') : '';
+            return '<p class="hint-line">Recommended: ' + e.RecommendedSets + ' sets x ' + reps + ' reps' + rest + '</p>';
+        }
+
+        function render() {
+            box.innerHTML = data.map((ex, i) => `
+                <div class="card">
+                    <div class="row between">
+                        <select class="ex-sel" data-i="${i}">${options(ex.ExerciseId)}</select>
+                        <button type="button" class="btn btn-small btn-ghost" data-rm-ex="${i}">Remove exercise</button>
+                    </div>
+
+                     ${hint(ex.ExerciseId)}
+
+                    <table class="table">
+                        <thead><tr><th>Set</th><th>Reps (1-100)</th><th>Weight kg (0-1000)</th><th></th></tr></thead>
+                        <tbody>
+                        ${ex.Sets.map((s, j) => `
+                            <tr>
+                                <td>${j + 1}</td>
+                                <td><input type="number" min="1" max="100" step="1" data-f="Reps" data-i="${i}" data-j="${j}" value="${s.Reps ?? ''}"></td>
+                                <td><input type="number" min="0" max="1000" step="0.5" data-f="Weight" data-i="${i}" data-j="${j}" value="${s.Weight ?? ''}"></td>
+                                <td><button type="button" class="btn btn-small btn-ghost" data-rm-set="${i}:${j}">Remove</button></td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                    <button type="button" class="btn btn-small" data-add-set="${i}">+ Add set</button>
+                </div>`).join('');
+        }
+
+        box.addEventListener('input', e => {
+            const t = e.target;
+            if (t.dataset.f) data[t.dataset.i].Sets[t.dataset.j][t.dataset.f] = t.value === '' ? null : Number(t.value);
+        });
+           box.addEventListener('change', e => {
+            if (!e.target.classList.contains('ex-sel')) return;
+            const ex = data[e.target.dataset.i];
+            ex.ExerciseId = e.target.value || null;
+            const info = lib.find(x => x.Id === ex.ExerciseId);
+            const empty = ex.Sets.every(s => s.Reps == null && s.Weight == null);
+            if (info && info.RecommendedSets > 0 && empty) {
+                const reps = Math.round((info.RepsMin + info.RepsMax) / 2);
+                ex.Sets = Array.from({ length: info.RecommendedSets }, () => ({ Reps: reps, Weight: null }));
+            }
+            render();
+        });
+        box.addEventListener('click', e => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            if (b.dataset.addSet !== undefined) {
+                const sets = data[b.dataset.addSet].Sets;
+                const last = sets[sets.length - 1];
+                sets.push({ Reps: last ? last.Reps : null, Weight: last ? last.Weight : null });
+                render();
+            } else if (b.dataset.rmSet !== undefined) {
+                const [i, j] = b.dataset.rmSet.split(':').map(Number);
+                data[i].Sets.splice(j, 1);
+                render();
+            } else if (b.dataset.rmEx !== undefined) {
+                data.splice(Number(b.dataset.rmEx), 1);
+                render();
+            }
+        });
+        document.getElementById('addEx').addEventListener('click', () => {
+            data.push({ ExerciseId: null, Sets: [{ Reps: null, Weight: null }] });
+            render();
+        });
+
+        // number the fields so ASP.NET Core can bind the nested lists
+        document.getElementById('wf').addEventListener('submit', () => {
+            const form = document.getElementById('wf');
+            form.querySelectorAll('.gen').forEach(n => n.remove());
+            const add = (name, value) => {
+                const input = document.createElement('input');
+                input.type = 'hidden'; input.className = 'gen'; input.name = name; input.value = value;
+                form.appendChild(input);
+            };
+            data.forEach((ex, i) => {
+                add(`Exercises[${i}].ExerciseId`, ex.ExerciseId || '');
+                ex.Sets.forEach((s, j) => {
+                    add(`Exercises[${i}].Sets[${j}].Reps`, s.Reps ?? '');
+                    add(`Exercises[${i}].Sets[${j}].Weight`, s.Weight ?? '');
+                });
+            });
+        });
+
+        if (data.length === 0) data.push({ ExerciseId: null, Sets: [{ Reps: null, Weight: null }] });
+        render();
+    </script>
+}

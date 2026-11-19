@@ -1,33 +1,47 @@
-﻿@{
-    ViewData["Title"] = "Sign up";
+﻿@model RegisterForm
+@{
+    ViewData["Title"] = "Create account";
 }
 
-<div class="auth-wrap">
-    <div class="auth-card">
-        <h1>Join FitLog 🎉</h1>
-        <p class="sub">Create your free account in under a minute.</p>
+<div class="auth-split">
+    <section class="auth-brand">
+        <div class="logo">Fit<span>Log</span></div>
+        <h1>Start tracking your training today.</h1>
+        <p>Create a free account to log your workouts, collect personal records and follow plans from your trainer.</p>
+        <ul class="features">
+            <li><div><strong>Log workouts</strong><br />Exercises, sets, reps and weight in a few taps.</div></li>
+            <li><div><strong>Personal records</strong><br />New best lifts are found for you automatically.</div></li>
+            <li><div><strong>Progress charts</strong><br />See your strength and weekly volume over time.</div></li>
+            <li><div><strong>Trainer plans</strong><br />Follow the plans your trainer assigns to you.</div></li>
+        </ul>
+    </section>
 
-        @if (ViewBag.Error != null)
-        {
-            <div class="alert alert-error">@ViewBag.Error</div>
-        }
-
-        <form asp-action="Register" method="post">
-            <div class="form-group">
-                <label for="fullName">Full name</label>
-                <input id="fullName" name="fullName" type="text" placeholder="Your name" required />
-            </div>
-            <div class="form-group">
-                <label for="email">Email</label>
-                <input id="email" name="email" type="email" placeholder="you@example.com" required />
-            </div>
-            <div class="form-group">
-                <label for="password">Password</label>
-                <input id="password" name="password" type="password" placeholder="At least 6 characters" minlength="6" required />
-            </div>
-            <button type="submit" class="btn btn-primary">Sign up</button>
+    <section class="auth-panel">
+        <h2>Create your account</h2>
+        <form asp-action="Register" method="post" class="stack">
+            <label>
+                Full name
+                <input asp-for="FullName" maxlength="100" required />
+            </label>
+            <label>
+                Email
+                <input asp-for="Email" type="email" autocomplete="username" required />
+            </label>
+            <label>
+                Password
+                <input asp-for="Password" type="password" autocomplete="new-password" required />
+                <small class="muted">At least 8 characters with a letter and a number.</small>
+            </label>
+            <label>
+                Confirm password
+                <input asp-for="ConfirmPassword" type="password" autocomplete="new-password" required />
+            </label>
+            <label class="check">
+                <input asp-for="ApplyAsTrainer" type="checkbox" value="true" />
+                I want to apply as a trainer (an Admin must approve this)
+            </label>
+            <button class="btn btn-primary">Create account</button>
         </form>
-
-        <p class="auth-foot">Already have an account? <a asp-action="Login">Log in</a></p>
-    </div>
+        <p class="muted">Already registered? <a asp-action="Login">Sign in</a></p>
+    </section>
 </div>
