@@ -1,17 +1,22 @@
 ﻿@model List<Exercise>
 @{
     ViewData["Title"] = "Exercise library";
+
     bool manage = (bool)ViewBag.Manage;
     var categories = (List<string>)ViewBag.Categories;
     var levels = (string[])ViewBag.Levels;
     var counts = (Dictionary<string, int>)ViewBag.LevelCounts;
     int total = (int)ViewBag.TotalCount;
+
     string? q = ViewBag.Q;
     string? category = ViewBag.Category;
     string? level = ViewBag.Level;
 
-    string Link(string? l, string? c) => Url.Action("Index", "Exercise", new { q, level = l, category = c })!;
-    string RestText(int s) => s >= 120 ? (s / 60.0).ToString("0.#") + " min" : s + " s";
+    string Link(string? l, string? c) =>
+        Url.Action("Index", "Exercise", new { q, level = l, category = c })!;
+
+    string RestText(int s) =>
+        s >= 120 ? (s / 60.0).ToString("0.#") + " min" : s + " s";
 
     var about = new Dictionary<string, string>
     {
@@ -19,41 +24,67 @@
         ["Intermediate"] = "Free weights and compound lifts for lifters who know the basics.",
         ["Advanced"] = "Heavy and technical lifts that need solid strength and technique."
     };
-    bool filtering = !string.IsNullOrWhiteSpace(q) || !string.IsNullOrEmpty(category) || !string.IsNullOrEmpty(level);
+
+    bool filtering =
+        !string.IsNullOrWhiteSpace(q) ||
+        !string.IsNullOrEmpty(category) ||
+        !string.IsNullOrEmpty(level);
 }
 
 <div class="row between">
-    <h1>Exercise library</h1>
+    <h1>Exercise Library</h1>
+
     @if (manage)
     {
-        <a class="btn btn-primary" asp-action="Create">+ Add exercise</a>
+        <a class="btn btn-primary" asp-action="Create">+ Add Exercise</a>
     }
 </div>
 
 <form method="get" action="@Url.Action("Index", "Exercise")" class="search">
     <input type="hidden" name="level" value="@level" />
     <input type="hidden" name="category" value="@category" />
-    <input type="text" name="q" value="@q" placeholder="Search by exercise name..." />
+
+    <input type="text"
+           name="q"
+           value="@q"
+           placeholder="Search by exercise name..." />
+
     <button class="btn btn-primary">Search</button>
+
     @if (filtering)
     {
-        <a class="btn btn-ghost" href="@Url.Action("Index", "Exercise")">Clear all</a>
+        <a class="btn btn-ghost"
+           href="@Url.Action("Index", "Exercise")">Clear all</a>
     }
 </form>
 
-<nav class="tabs" aria-label="Level">
-    <a class="tab @(string.IsNullOrEmpty(level) ? "active" : "")" href="@Link(null, category)">All levels <span>@total</span></a>
+<nav class="tabs" aria-label="Exercise Level">
+    <a class="tab @(string.IsNullOrEmpty(level) ? "active" : "")"
+       href="@Link(null, category)">
+        All levels <span>@total</span>
+    </a>
+
     @foreach (var l in levels)
     {
-        <a class="@("tab lv-" + l.ToLower()) @(l == level ? "active" : "")" href="@Link(l, category)">@l <span>@counts[l]</span></a>
+        <a class="@("tab lv-" + l.ToLower()) @(l == level ? "active" : "")"
+           href="@Link(l, category)">
+            @l <span>@counts[l]</span>
+        </a>
     }
 </nav>
 
-<div class="chips" aria-label="Category">
-    <a class="chip @(string.IsNullOrEmpty(category) ? "active" : "")" href="@Link(level, null)">All categories</a>
+<div class="chips" aria-label="Exercise Category">
+    <a class="chip @(string.IsNullOrEmpty(category) ? "active" : "")"
+       href="@Link(level, null)">
+        All categories
+    </a>
+
     @foreach (var c in categories)
     {
-        <a class="chip @(c == category ? "active" : "")" href="@Link(level, c)">@c</a>
+        <a class="chip @(c == category ? "active" : "")"
+           href="@Link(level, c)">
+            @c
+        </a>
     }
 </div>
 
@@ -61,15 +92,23 @@
 {
     <div class="card empty">
         <p>No exercises match your search.</p>
-        <a class="btn" href="@Url.Action("Index", "Exercise")">Show all exercises</a>
+        <a class="btn" href="@Url.Action("Index", "Exercise")">
+            Show all exercises
+        </a>
     </div>
 }
 
-@foreach (var group in Model.GroupBy(e => e.Level).OrderBy(g => Array.IndexOf(levels, g.Key)))
+@foreach (var group in Model.GroupBy(e => e.Level)
+    .OrderBy(g => Array.IndexOf(levels, g.Key)))
 {
     <section class="ex-section" id="@group.Key.ToLower()">
+
         <div class="@("ex-head lv-" + group.Key.ToLower())">
-            <h2>@group.Key <span class="count">@group.Count()</span></h2>
+            <h2>
+                @group.Key
+                <span class="count">@group.Count()</span>
+            </h2>
+
             @if (about.TryGetValue(group.Key, out var text))
             {
                 <p class="muted">@text</p>
@@ -77,42 +116,250 @@
         </div>
 
         <div class="ex-grid">
+
             @foreach (var e in group)
             {
-                <div class="ex-card @(e.IsActive ? "" : "inactive")">
-                    <div class="row between">
+                <article class="ex-card @(e.IsActive ? "" : "inactive")">
+
+                    <div class="ex-card-header">
                         <h3>@e.Name</h3>
                         <span class="badge pink">@e.Category</span>
                     </div>
-                    <p class="muted small">Equipment: @e.Equipment@(e.IsActive ? "" : " | Inactive")</p>
-                    <p>@e.Description</p>
 
-                    @if (e.RecommendedSets > 0)
+                    <p class="ex-equipment">
+                        Equipment: @e.Equipment
+                    </p>
+
+                    <p class="ex-description">
+                        @e.Description
+                    </p>
+
+                    @if (!e.IsActive)
                     {
-                        <div class="rec">
-                            <strong>@e.RecommendedSets sets x @(e.RepsMin == e.RepsMax ? e.RepsMin.ToString() : e.RepsMin + "-" + e.RepsMax) reps</strong>
-                            @if (e.RestSeconds > 0)
-                            {
-                                <span>Rest @RestText(e.RestSeconds)</span>
-                            }
-                        </div>
-                    }
-                    @if (!string.IsNullOrEmpty(e.Tips))
-                    {
-                        <p class="tip">Tip: @e.Tips</p>
+                        <span class="badge off">Inactive</span>
                     }
 
-                    @if (manage)
-                    {
-                        <div class="manage">
-                            <a class="btn btn-small" asp-action="Edit" asp-route-id="@e.Id">Edit</a>
-                            <form asp-action="Toggle" asp-route-id="@e.Id" method="post" class="inline">
-                                <button class="btn btn-small btn-ghost">@(e.IsActive ? "Deactivate" : "Activate")</button>
-                            </form>
-                        </div>
-                    }
-                </div>
+                    <div class="ex-card-footer">
+
+                        <button type="button"
+                                class="ex-view-btn"
+                                data-name="@e.Name"
+                                data-category="@e.Category"
+                                data-equipment="@e.Equipment"
+                                data-description="@e.Description"
+                                data-sets="@e.RecommendedSets"
+                                data-reps-min="@e.RepsMin"
+                                data-reps-max="@e.RepsMax"
+                                data-rest="@e.RestSeconds"
+                                data-tips="@e.Tips"
+                                data-active="@e.IsActive.ToString().ToLower()">
+
+                            View Details
+                            <span class="ex-arrow">›</span>
+                        </button>
+
+                        @if (manage)
+                        {
+                            <div class="manage">
+                                <a class="btn btn-small"
+                                   asp-action="Edit"
+                                   asp-route-id="@e.Id">
+                                    Edit
+                                </a>
+
+                                <form asp-action="Toggle"
+                                      asp-route-id="@e.Id"
+                                      method="post"
+                                      class="inline">
+
+                                    <button type="submit"
+                                            class="btn btn-small btn-ghost">
+                                        @(e.IsActive ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                            </div>
+                        }
+
+                    </div>
+
+                </article>
             }
+
         </div>
     </section>
 }
+
+<!-- EXERCISE DETAILS MODAL -->
+
+<dialog id="exerciseDetailsModal" class="exercise-modal">
+
+    <div class="exercise-modal-content">
+
+        <div class="exercise-modal-header">
+
+            <div>
+                <span class="modal-label">EXERCISE DETAILS</span>
+                <h2 id="modalExerciseName">Exercise Name</h2>
+                <span id="modalExerciseCategory" class="badge pink"></span>
+            </div>
+
+            <button type="button"
+                    class="modal-close"
+                    id="closeExerciseModal"
+                    aria-label="Close">
+                &times;
+            </button>
+
+        </div>
+
+        <div class="exercise-modal-body">
+
+            <div class="modal-info">
+                <span class="modal-info-label">Equipment</span>
+                <p id="modalEquipment"></p>
+            </div>
+
+            <div class="modal-info">
+                <span class="modal-info-label">Description</span>
+                <p id="modalDescription"></p>
+            </div>
+
+            <div id="modalWorkoutDetails" class="modal-workout">
+
+                <h3>Workout Details</h3>
+
+                <div class="modal-workout-grid">
+
+                    <div>
+                        <span class="modal-info-label">Sets</span>
+                        <strong id="modalSets"></strong>
+                    </div>
+
+                    <div>
+                        <span class="modal-info-label">Repetitions</span>
+                        <strong id="modalReps"></strong>
+                    </div>
+
+                    <div>
+                        <span class="modal-info-label">Rest Time</span>
+                        <strong id="modalRest"></strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div id="modalTipsSection" class="modal-tips">
+                <h3>Exercise Tips</h3>
+                <p id="modalTips"></p>
+            </div>
+
+            <div id="modalInactive" class="modal-inactive">
+                This exercise is currently inactive.
+            </div>
+
+        </div>
+
+        <div class="exercise-modal-footer">
+            <button type="button"
+                    class="btn btn-primary"
+                    id="closeExerciseModalBottom">
+                Close
+            </button>
+        </div>
+
+    </div>
+
+</dialog>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const modal = document.getElementById("exerciseDetailsModal");
+
+        const closeButton = document.getElementById("closeExerciseModal");
+        const closeBottom = document.getElementById("closeExerciseModalBottom");
+
+        const name = document.getElementById("modalExerciseName");
+        const category = document.getElementById("modalExerciseCategory");
+        const equipment = document.getElementById("modalEquipment");
+        const description = document.getElementById("modalDescription");
+
+        const workoutDetails = document.getElementById("modalWorkoutDetails");
+        const sets = document.getElementById("modalSets");
+        const reps = document.getElementById("modalReps");
+        const rest = document.getElementById("modalRest");
+
+        const tipsSection = document.getElementById("modalTipsSection");
+        const tips = document.getElementById("modalTips");
+
+        const inactive = document.getElementById("modalInactive");
+
+        function closeModal() {
+            if (modal.open) {
+                modal.close();
+            }
+        }
+
+        document.querySelectorAll(".ex-view-btn").forEach(button => {
+
+            button.addEventListener("click", function () {
+
+                const data = this.dataset;
+
+                name.textContent = data.name || "";
+                category.textContent = data.category || "";
+                equipment.textContent = data.equipment || "Not specified";
+                description.textContent = data.description || "No description available.";
+
+                const recommendedSets = parseInt(data.sets, 10) || 0;
+                const minReps = parseInt(data.repsMin, 10) || 0;
+                const maxReps = parseInt(data.repsMax, 10) || 0;
+                const restSeconds = parseInt(data.rest, 10) || 0;
+
+                if (recommendedSets > 0) {
+
+                    workoutDetails.hidden = false;
+
+                    sets.textContent = recommendedSets;
+
+                    reps.textContent = minReps === maxReps
+                        ? minReps
+                        : minReps + " - " + maxReps;
+
+                    if (restSeconds >= 120) {
+                        rest.textContent = (restSeconds / 60)
+                            .toLocaleString(undefined, { maximumFractionDigits: 1 }) + " min";
+                    } else {
+                        rest.textContent = restSeconds + " seconds";
+                    }
+
+                } else {
+                    workoutDetails.hidden = true;
+                }
+
+                const exerciseTips = (data.tips || "").trim();
+
+                tips.textContent = exerciseTips;
+                tipsSection.hidden = exerciseTips.length === 0;
+
+                inactive.hidden = data.active !== "false";
+
+                modal.showModal();
+
+            });
+
+        });
+
+        closeButton.addEventListener("click", closeModal);
+        closeBottom.addEventListener("click", closeModal);
+
+        // Close when clicking outside the popup.
+        modal.addEventListener("click", function (event) {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+
+    });
+</script>
