@@ -32,9 +32,6 @@ namespace FitLog.Data
             }.Build();
         }
 
-        // =====================================================================
-        // Authentication (Firebase Auth stores salted password hashes)
-        // =====================================================================
         public async Task<(string? Uid, string? Error)> SignInAsync(string email, string password)
         {
             var body = JsonSerializer.Serialize(new { email, password, returnSecureToken = true });
@@ -49,7 +46,6 @@ namespace FitLog.Data
             return (doc.RootElement.GetProperty("localId").GetString(), null);
         }
 
-        // Creates the Firebase account and the matching profile document.
         public async Task<User> CreateAccountAsync(string fullName, string email, string password, string role,
             string? trainerId = null, bool mustChangePassword = false, bool requestedTrainer = false)
         {
@@ -79,20 +75,17 @@ namespace FitLog.Data
         public Task UpdateAuthNameAsync(string uid, string name) =>
             FirebaseAuth.DefaultInstance.UpdateUserAsync(new UserRecordArgs { Uid = uid, DisplayName = name });
 
-        // Deactivated accounts cannot sign in but keep all data (BRU-8).
         public async Task SetActiveAsync(string uid, bool active)
         {
             await _db.Collection("Users").Document(uid).UpdateAsync("IsActive", active);
             await FirebaseAuth.DefaultInstance.UpdateUserAsync(new UserRecordArgs { Uid = uid, Disabled = !active });
         }
 
-        // =====================================================================
-        // Users and profiles
-        // =====================================================================
+
         private static User ToUser(DocumentSnapshot d)
         {
             var u = d.ConvertTo<User>();
-            if (u.Role == "User") u.Role = "Member";   // older accounts
+            if (u.Role == "User") u.Role = "Member";  
             return u;
         }
 
@@ -139,9 +132,7 @@ namespace FitLog.Data
             return snap.Documents.Select(ToUser).Where(u => u.Role == "Member").OrderBy(u => u.FullName).ToList();
         }
 
-        // =====================================================================
-        // Exercise library
-        // =====================================================================
+
         public async Task<List<Exercise>> GetExercisesAsync(bool includeInactive = false)
         {
             var snap = await _db.Collection("Exercises").GetSnapshotAsync();
@@ -168,9 +159,6 @@ namespace FitLog.Data
             return all.Any(e => e.Id != exceptId && e.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         }
 
-        // =====================================================================
-        // Workouts (one document holds the workout, its exercises and its sets)
-        // =====================================================================
         public async Task<List<Workout>> GetWorkoutsAsync(string userId)
         {
             var snap = await _db.Collection("Workouts").WhereEqualTo("UserId", userId).GetSnapshotAsync();
@@ -199,9 +187,7 @@ namespace FitLog.Data
 
         public Task DeleteWorkoutAsync(string id) => _db.Collection("Workouts").Document(id).DeleteAsync();
 
-        // =====================================================================
-        // Personal records
-        // =====================================================================
+
         public async Task<List<PersonalRecord>> GetPRsAsync(string userId)
         {
             var snap = await _db.Collection("PersonalRecords").WhereEqualTo("UserId", userId).GetSnapshotAsync();
@@ -209,7 +195,6 @@ namespace FitLog.Data
                 .OrderBy(p => p.ExerciseName).ThenBy(p => p.RecordType).ToList();
         }
 
-        // Replaces the stored PRs of one exercise with the recalculation from the remaining sets.
         public async Task<(List<PersonalRecord> Before, List<PersonalRecord> After)> RecalculateRecordsAsync(
             string userId, string exerciseId, string exerciseName, List<Workout> workouts)
         {
@@ -226,9 +211,6 @@ namespace FitLog.Data
             return (before, after);
         }
 
-        // =====================================================================
-        // Plans and assignments
-        // =====================================================================
         public async Task<List<WorkoutPlan>> GetPlansByTrainerAsync(string trainerId)
         {
             var snap = await _db.Collection("WorkoutPlans").WhereEqualTo("TrainerId", trainerId).GetSnapshotAsync();
@@ -296,9 +278,6 @@ namespace FitLog.Data
 
         public Task UnassignAsync(string assignmentId) => _db.Collection("PlanAssignments").Document(assignmentId).DeleteAsync();
 
-        // =====================================================================
-        // Trainer / client connection requests (optional way to link an existing member)
-        // =====================================================================
         public async Task<List<TrainerRequest>> GetRequestsForAsync(string userId)
         {
             var col = _db.Collection("TrainerRequests");
@@ -339,9 +318,6 @@ namespace FitLog.Data
                 await _db.Collection("Users").Document(req.ClientId).UpdateAsync("TrainerId", req.TrainerId);
         }
 
-        // =====================================================================
-        // Seeding (starter exercises; test accounts only in Development)
-        // =====================================================================
         public async Task SeedExercisesAsync()
         {
             var seed = new (string Name, string Category, string Unit, string Level, string Equipment, string Desc,
@@ -379,7 +355,6 @@ namespace FitLog.Data
             {
                 if (existing.TryGetValue(s.Name, out var doc))
                 {
-                    // Add the recommendation to exercises that do not have one yet (never overwrite edits).
                     bool hasRecommendation = doc.ContainsField("RecommendedSets") && doc.GetValue<long>("RecommendedSets") > 0;
                     if (!hasRecommendation)
                         await doc.Reference.UpdateAsync(new Dictionary<string, object>

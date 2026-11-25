@@ -13,7 +13,6 @@ namespace FitLog.Controllers
         private readonly FirebaseService _fb;
         public ExerciseController(FirebaseService fb) { _fb = fb; }
 
-        // ---------- library (everyone) ----------
         public async Task<IActionResult> Index(string? q, string? category, string? level)
         {
             bool manage = User.IsInRole("Trainer") || User.IsInRole("Admin");
@@ -32,7 +31,6 @@ namespace FitLog.Controllers
             if (!string.IsNullOrEmpty(category)) list = list.Where(e => e.Category == category);
             var filtered = list.ToList();
 
-            // counts shown on the level tabs (after search and category, before the level filter)
             ViewBag.LevelCounts = Levels.ToDictionary(l => l, l => filtered.Count(e => e.Level == l));
             ViewBag.TotalCount = filtered.Count;
 
@@ -84,7 +82,6 @@ namespace FitLog.Controllers
         [HttpPost, Authorize(Roles = "Trainer,Admin")]
         public Task<IActionResult> Edit(ExerciseFormModel m) => SaveAsync(m, true);
 
-        // Exercises are deactivated, never deleted, so old workouts keep their exercise names.
         [HttpPost, Authorize(Roles = "Trainer,Admin")]
         public async Task<IActionResult> Toggle(string id)
         {
@@ -115,7 +112,6 @@ namespace FitLog.Controllers
             if (!Levels.Contains(m.Level))
                 ModelState.AddModelError("Level", "Choose a level.");
 
-            // recommended training: 0 or empty sets means "no recommendation"
             int sets = m.RecommendedSets ?? 0;
             if (sets < 0 || sets > 10)
                 ModelState.AddModelError("RecommendedSets", "Recommended sets must be 0 to 10.");

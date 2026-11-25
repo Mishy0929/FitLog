@@ -189,7 +189,6 @@
     </section>
 }
 
-<!-- EXERCISE DETAILS MODAL -->
 
 <dialog id="exerciseDetailsModal" class="exercise-modal">
 
@@ -354,7 +353,6 @@
         closeButton.addEventListener("click", closeModal);
         closeBottom.addEventListener("click", closeModal);
 
-        // Close when clicking outside the popup.
         modal.addEventListener("click", function (event) {
             if (event.target === modal) {
                 closeModal();

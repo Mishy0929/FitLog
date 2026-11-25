@@ -831,11 +831,6 @@ tr.inactive td {
 
 
 
-
-/* ==========================================
-   EXERCISE LIBRARY - UNIFORM CARD DESIGN
-========================================== */
-
 .ex-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -960,9 +955,7 @@ tr.inactive td {
         padding: .3rem .5rem;
     }
 
-/* ==========================================
-   EXERCISE DETAILS POPUP
-========================================== */
+
 
 .exercise-modal {
     width: min(540px, calc(100% - 30px));
@@ -1135,9 +1128,6 @@ tr.inactive td {
     display: none !important;
 }
 
-/* ==========================================
-   RESPONSIVE EXERCISE LIBRARY
-========================================== */
 
 @media (max-width: 900px) {
     .ex-grid {
