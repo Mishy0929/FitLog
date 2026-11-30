@@ -147,6 +147,7 @@
                                 data-category="@e.Category"
                                 data-equipment="@e.Equipment"
                                 data-description="@e.Description"
+                                data-steps="@System.Text.Json.JsonSerializer.Serialize(e.Steps ?? new List<string>())"
                                 data-sets="@e.RecommendedSets"
                                 data-reps-min="@e.RepsMin"
                                 data-reps-max="@e.RepsMax"
@@ -223,6 +224,11 @@
                 <p id="modalDescription"></p>
             </div>
 
+            <div id="modalStepsSection" class="modal-steps">
+                <h3>How to Do It</h3>
+                <ol id="modalSteps"></ol>
+            </div>
+
             <div id="modalWorkoutDetails" class="modal-workout">
 
                 <h3>Workout Details</h3>
@@ -284,6 +290,9 @@
         const equipment = document.getElementById("modalEquipment");
         const description = document.getElementById("modalDescription");
 
+        const stepsSection = document.getElementById("modalStepsSection");
+        const stepsList = document.getElementById("modalSteps");
+
         const workoutDetails = document.getElementById("modalWorkoutDetails");
         const sets = document.getElementById("modalSets");
         const reps = document.getElementById("modalReps");
@@ -311,6 +320,23 @@
                 equipment.textContent = data.equipment || "Not specified";
                 description.textContent = data.description || "No description available.";
 
+                // Steps (numbered list)
+                let steps = [];
+                try {
+                    steps = JSON.parse(data.steps || "[]");
+                } catch (err) {
+                    steps = [];
+                }
+
+                stepsList.innerHTML = "";
+                steps.forEach(step => {
+                    const li = document.createElement("li");
+                    li.textContent = step;
+                    stepsList.appendChild(li);
+                });
+                stepsSection.hidden = steps.length === 0;
+
+                // Workout details
                 const recommendedSets = parseInt(data.sets, 10) || 0;
                 const minReps = parseInt(data.repsMin, 10) || 0;
                 const maxReps = parseInt(data.repsMax, 10) || 0;
@@ -322,11 +348,17 @@
 
                     sets.textContent = recommendedSets;
 
-                    reps.textContent = minReps === maxReps
-                        ? minReps
-                        : minReps + " - " + maxReps;
+                    if (minReps === 0 && maxReps === 0) {
+                        reps.textContent = "-";
+                    } else if (minReps === maxReps) {
+                        reps.textContent = minReps;
+                    } else {
+                        reps.textContent = minReps + " - " + maxReps;
+                    }
 
-                    if (restSeconds >= 120) {
+                    if (restSeconds === 0) {
+                        rest.textContent = "-";
+                    } else if (restSeconds >= 120) {
                         rest.textContent = (restSeconds / 60)
                             .toLocaleString(undefined, { maximumFractionDigits: 1 }) + " min";
                     } else {
@@ -337,6 +369,7 @@
                     workoutDetails.hidden = true;
                 }
 
+                // Tips (optional)
                 const exerciseTips = (data.tips || "").trim();
 
                 tips.textContent = exerciseTips;

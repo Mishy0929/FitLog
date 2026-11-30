@@ -7,6 +7,20 @@
 
 <div class="narrow">
     <h1>@ViewData["Title"]</h1>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="card" style="border-left:4px solid #dc2626; margin-bottom:1rem;">
+            <strong>Please fix the following:</strong>
+            <ul>
+                @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <li>@err.ErrorMessage</li>
+                }
+            </ul>
+        </div>
+    }
+
     <form method="post" action="@Url.Action(isEdit ? "Edit" : "Create", "Exercise")" class="card stack">
         @Html.AntiForgeryToken()
         <input type="hidden" name="Id" value="@Model.Id" />
@@ -45,6 +59,12 @@
             <textarea name="Description" maxlength="200">@Model.Description</textarea>
         </label>
 
+        <label>
+            Steps (one step per line, up to 10 steps)
+            <textarea name="StepsText" rows="7"
+                      placeholder="Stand tall with a dumbbell in each hand.&#10;Keep your elbows close to your sides.&#10;Curl the weights up toward your shoulders.">@Model.StepsText</textarea>
+        </label>
+
         <h3>Recommended training</h3>
         <p class="muted small">Set the sets to 0 if you do not want to give a recommendation.</p>
         <div class="filters">
@@ -66,7 +86,7 @@
             </label>
         </div>
         <label>
-            Form tip (up to 200 characters)
+            Exercise tip (optional, up to 200 characters)
             <textarea name="Tips" maxlength="200">@Model.Tips</textarea>
         </label>
 

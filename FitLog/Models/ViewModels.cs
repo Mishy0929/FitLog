@@ -37,6 +37,8 @@
         public int? RepsMax { get; set; }
         public int? RestSeconds { get; set; }
         public string? Tips { get; set; }
+
+        public string? StepsText { get; set; }   
     }
     // ----- screens -----
     public class HistoryViewModel
@@ -90,4 +92,6 @@
     }
 
     public class PlanListRow { public WorkoutPlan Plan { get; set; } = new(); public int AssignedCount { get; set; } }
+
+
 }

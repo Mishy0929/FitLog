@@ -21,6 +21,8 @@ namespace FitLog.Models
         [FirestoreProperty] public int RepsMin { get; set; }
         [FirestoreProperty] public int RepsMax { get; set; }
         [FirestoreProperty] public int RestSeconds { get; set; }
+
+        [FirestoreProperty] public List<string> Steps { get; set; } = new();
         [FirestoreProperty] public string Tips { get; set; } = string.Empty;
     }
 }

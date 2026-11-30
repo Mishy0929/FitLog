@@ -85,7 +85,7 @@ namespace FitLog.Data
         private static User ToUser(DocumentSnapshot d)
         {
             var u = d.ConvertTo<User>();
-            if (u.Role == "User") u.Role = "Member";  
+            if (u.Role == "User") u.Role = "Member";
             return u;
         }
 
@@ -318,10 +318,159 @@ namespace FitLog.Data
                 await _db.Collection("Users").Document(req.ClientId).UpdateAsync("TrainerId", req.TrainerId);
         }
 
+        // ---------- Exercise seed data ----------
+
+        private static readonly Dictionary<string, string[]> SeedSteps =
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Machine Chest Press"] = new[]
+            {
+                "Adjust the seat so the handles are level with your mid-chest.",
+                "Sit with your back flat against the pad and grip the handles.",
+                "Press the handles forward until your arms are almost straight.",
+                "Pause briefly, then return slowly to the start."
+            },
+                ["Dumbbell Bench Press"] = new[]
+            {
+                "Lie on a flat bench with a dumbbell in each hand at chest level.",
+                "Plant your feet flat and pull your shoulder blades back.",
+                "Press the dumbbells up until your arms are extended.",
+                "Lower them slowly until your upper arms are level with the bench."
+            },
+                ["Lat Pulldown"] = new[]
+            {
+                "Sit down and secure your thighs under the pad.",
+                "Grip the bar slightly wider than shoulder width.",
+                "Pull the bar down to your upper chest, leading with your elbows.",
+                "Return the bar slowly until your arms are fully extended."
+            },
+                ["Goblet Squat"] = new[]
+            {
+                "Hold one dumbbell vertically against your chest.",
+                "Stand with your feet slightly wider than shoulder width.",
+                "Lower into a squat, keeping your chest up and knees over your toes.",
+                "Push through your heels to stand back up."
+            },
+                ["Leg Press"] = new[]
+            {
+                "Sit in the machine with your back and hips flat on the seat.",
+                "Place your feet shoulder-width apart on the platform.",
+                "Push the platform away until your legs are almost straight.",
+                "Lower slowly until your knees reach about 90 degrees."
+            },
+                ["Dumbbell Shoulder Press"] = new[]
+            {
+                "Sit with your back supported and hold the dumbbells at shoulder height.",
+                "Brace your core and keep your wrists above your elbows.",
+                "Press the dumbbells straight up until your arms are extended.",
+                "Lower them slowly back to shoulder height."
+            },
+                ["Bicep Curl"] = new[]
+            {
+                "Stand tall with a dumbbell in each hand, palms facing forward.",
+                "Keep your elbows close to your sides.",
+                "Curl the weights up toward your shoulders.",
+                "Pause briefly at the top and squeeze your biceps.",
+                "Lower the weights slowly back to the start."
+            },
+                ["Tricep Pushdown"] = new[]
+            {
+                "Stand facing the cable machine and grip the bar with your elbows at your sides.",
+                "Push the bar down until your arms are fully straight.",
+                "Squeeze your triceps at the bottom.",
+                "Let the bar rise slowly until your forearms are just past parallel."
+            },
+                ["Bench Press"] = new[]
+            {
+                "Lie on the bench with your eyes under the bar and feet flat on the floor.",
+                "Grip the bar slightly wider than shoulder width and pull your shoulder blades back.",
+                "Unrack the bar and lower it to your mid-chest.",
+                "Press the bar back up until your arms are extended."
+            },
+                ["Incline Dumbbell Press"] = new[]
+            {
+                "Set the bench to a 30 to 45 degree incline and sit back with the dumbbells on your thighs.",
+                "Kick the weights up to chest level, palms facing forward.",
+                "Press the dumbbells up and slightly together.",
+                "Lower them slowly to the sides of your upper chest."
+            },
+                ["Barbell Row"] = new[]
+            {
+                "Hold the barbell and hinge at your hips with a flat back.",
+                "Let the bar hang below your knees with your arms straight.",
+                "Pull the bar to your lower ribs, squeezing your shoulder blades together.",
+                "Lower the bar under control."
+            },
+                ["Pull Up"] = new[]
+            {
+                "Grip the bar slightly wider than shoulder width and hang fully.",
+                "Pull your shoulder blades down, then pull your chest toward the bar.",
+                "Get your chin over the bar.",
+                "Lower yourself slowly to a full hang."
+            },
+                ["Squat"] = new[]
+            {
+                "Set the bar on your upper back and unrack it, then step back.",
+                "Place your feet shoulder-width apart with toes slightly out.",
+                "Lower by pushing your hips back and bending your knees to at least parallel.",
+                "Drive through your heels to stand up."
+            },
+                ["Romanian Deadlift"] = new[]
+            {
+                "Hold the barbell at hip level with a shoulder-width grip.",
+                "Soften your knees and push your hips back.",
+                "Lower the bar along your legs until you feel a hamstring stretch.",
+                "Drive your hips forward to stand tall."
+            },
+                ["Overhead Press"] = new[]
+            {
+                "Hold the bar at shoulder height with your grip just outside your shoulders.",
+                "Squeeze your glutes and brace your core.",
+                "Press the bar straight up, moving your head through once it passes.",
+                "Lower the bar back to your shoulders under control."
+            },
+                ["Deadlift"] = new[]
+            {
+                "Stand with the bar over your mid-foot and grip it just outside your legs.",
+                "Flatten your back and tighten your core.",
+                "Push the floor away and stand up with the bar close to your legs.",
+                "Lower the bar by pushing your hips back, then bending your knees."
+            },
+                ["Front Squat"] = new[]
+            {
+                "Rest the bar on the front of your shoulders with your elbows high.",
+                "Stand with your feet shoulder-width apart.",
+                "Lower straight down, keeping your torso upright.",
+                "Drive up through your heels, keeping your elbows high."
+            },
+                ["Weighted Pull Up"] = new[]
+            {
+                "Attach the weight to a dip belt and grip the bar.",
+                "Start from a full hang with your shoulders engaged.",
+                "Pull until your chin is over the bar.",
+                "Lower slowly to a full hang."
+            },
+                ["Power Clean"] = new[]
+            {
+                "Set up with the bar over your mid-foot and a flat back.",
+                "Pull the bar off the floor and extend your hips explosively.",
+                "Shrug and pull yourself under the bar, catching it on your shoulders.",
+                "Stand up fully, then lower the bar under control."
+            },
+                ["Weighted Dip"] = new[]
+            {
+                "Attach the weight to a belt and support yourself on the dip bars.",
+                "Lean slightly forward and lower until your upper arms are about parallel to the floor.",
+                "Press back up until your arms are straight.",
+                "Stop if you feel pain in your shoulders."
+            }
+            };
+
         public async Task SeedExercisesAsync()
         {
             var seed = new (string Name, string Category, string Unit, string Level, string Equipment, string Desc,
-                        int Sets, int Min, int Max, int RestSec, string Tips)[]            {
+                        int Sets, int Min, int Max, int RestSec, string Tips)[]
+            {
                 ("Machine Chest Press", "Chest", "kg", "Beginner", "Machine", "Guided chest press, a safe way to learn the movement.", 3, 10, 12, 60, "Keep your back flat against the pad and do not lock your elbows."),
                 ("Dumbbell Bench Press", "Chest", "kg", "Beginner", "Dumbbells", "Press dumbbells from a flat bench.", 3, 8, 12, 90, "Lower the weights until your upper arms are level with the bench."),
                 ("Lat Pulldown", "Back", "kg", "Beginner", "Cable machine", "Pull the bar down to your upper chest.", 3, 10, 12, 60, "Pull with your elbows, not your hands, and do not lean back too far."),
@@ -355,12 +504,22 @@ namespace FitLog.Data
             {
                 if (existing.TryGetValue(s.Name, out var doc))
                 {
-                    bool hasRecommendation = doc.ContainsField("RecommendedSets") && doc.GetValue<long>("RecommendedSets") > 0;
+                    // Fill in the recommendation if sets OR reps are missing (fixes exercises showing 0 reps)
+                    bool hasRecommendation =
+                        doc.ContainsField("RecommendedSets") && doc.GetValue<long>("RecommendedSets") > 0 &&
+                        doc.ContainsField("RepsMax") && doc.GetValue<long>("RepsMax") > 0;
+
                     if (!hasRecommendation)
                         await doc.Reference.UpdateAsync(new Dictionary<string, object>
                         {
                             { "RecommendedSets", s.Sets }, { "RepsMin", s.Min }, { "RepsMax", s.Max },
-                            { "RestSeconds", s.RestSec }, { "Tips", s.Tips }                        });
+                            { "RestSeconds", s.RestSec }, { "Tips", s.Tips }
+                        });
+
+                    // Add steps to existing exercises that do not have any yet
+                    if (SeedSteps.TryGetValue(s.Name, out var existingSteps) && !doc.ContainsField("Steps"))
+                        await doc.Reference.UpdateAsync("Steps", existingSteps.ToList());
+
                     continue;
                 }
 
@@ -377,7 +536,8 @@ namespace FitLog.Data
                     RepsMin = s.Min,
                     RepsMax = s.Max,
                     RestSeconds = s.RestSec,
-                    Tips = s.Tips
+                    Tips = s.Tips,
+                    Steps = SeedSteps.TryGetValue(s.Name, out var newSteps) ? newSteps.ToList() : new List<string>()
                 });
             }
         }

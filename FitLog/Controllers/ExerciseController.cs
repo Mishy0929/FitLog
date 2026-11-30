@@ -75,7 +75,8 @@ namespace FitLog.Controllers
                 RepsMin = e.RepsMin,
                 RepsMax = e.RepsMax,
                 RestSeconds = e.RestSeconds,
-                Tips = e.Tips
+                Tips = e.Tips,
+                StepsText = string.Join("\n", e.Steps ?? new List<string>())
             });
         }
 
@@ -125,6 +126,15 @@ namespace FitLog.Controllers
             if ((m.Tips?.Length ?? 0) > 200)
                 ModelState.AddModelError("Tips", "The tip can be at most 200 characters.");
 
+            // Steps: one per line, blank lines ignored
+            var steps = (m.StepsText ?? "")
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+            if (steps.Count > 10)
+                ModelState.AddModelError("StepsText", "Add at most 10 steps.");
+            else if (steps.Any(s => s.Length > 200))
+                ModelState.AddModelError("StepsText", "Each step can be at most 200 characters.");
+
             if (ModelState.IsValid && await _fb.ExerciseNameExistsAsync(m.Name!, isEdit ? m.Id : null))
                 ModelState.AddModelError("Name", "An exercise with this name already exists.");
 
@@ -149,6 +159,7 @@ namespace FitLog.Controllers
             e.RepsMax = sets > 0 ? m.RepsMax!.Value : 0;
             e.RestSeconds = m.RestSeconds ?? 0;
             e.Tips = m.Tips ?? "";
+            e.Steps = steps;
 
             await _fb.SaveExerciseAsync(e);
             TempData["Success"] = isEdit ? "Exercise updated." : "Exercise added to the library.";
